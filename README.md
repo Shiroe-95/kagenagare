@@ -1,37 +1,67 @@
-# Kagenagare (影流)
+<div align="center">
 
-Cross-cloud triage for failed data pipeline runs on **AWS Glue**, **Azure Data Factory**
-and **GCP Dataflow**.
+**English** · [Español](README.es.md)
 
-Kagenagare reads the JSON that the cloud CLIs already produce, picks out the failed runs,
-classifies each failure into a common category (permissions, out of memory, schema drift,
-quota, network, ...) and tells you the likely causes and the next things to check. It is a
-small Python CLI with **zero runtime dependencies**.
+<img src="assets/banner.svg" alt="Failed pipeline runs from three clouds flow into one diagnosis" width="100%">
 
-- **Read-only.** It never calls a cloud API. You fetch the run data with your own CLI and
-  credentials; Kagenagare only parses what you give it.
-- **Offline by default.** The rule-based classifier runs locally with no network access.
-- **Privacy-first.** Secrets and PII are masked in every report. The optional `--llm` mode
-  sends only redacted error text (plus a few non-secret fields, listed below) to an LLM API.
+# Kagenagare 影流
 
-> Status: alpha (0.1.0). The input formats and categories may still change.
+**Why did my data pipeline fail? One plain answer for AWS, Azure and Google Cloud.**
 
-## Why
+A read-only command-line tool and local web page that reads the failure data your cloud already gives you, tells you the likely cause in plain language, and lists what to check next.
 
-Most data teams run pipelines on more than one cloud, or inherit one cloud's pipelines and
-another cloud's on-call rotation. Each provider ships its own monitoring and troubleshooting
-tools, but they only understand their own service, and their error text looks different for
-the same underlying problem: an AWS `AccessDeniedException`, an Azure
-`AuthorizationFailed` and a GCP `PERMISSION_DENIED` are the same class of failure.
+[![CI](https://github.com/Shiroe-95/kagenagare/actions/workflows/ci.yml/badge.svg)](https://github.com/Shiroe-95/kagenagare/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+![Python >= 3.11](https://img.shields.io/badge/python-%3E%3D3.11-3776AB)
+![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen)
+![Cloud calls: 0](https://img.shields.io/badge/cloud%20calls-0-brightgreen)
 
-There is no small, open, vendor-neutral tool that takes failed runs from several clouds and
-triages them into one vocabulary. Kagenagare aims to fill that gap: one command, one set of
-categories, one report format, regardless of where the pipeline ran.
+[In 30 seconds](#in-30-seconds) · [The problem](#the-problem) · [The local web UI](#the-local-web-ui) · [Install](#install) · [Quick start](#quick-start) · [Usage](#usage) · [Privacy](#privacy-model) · [Roadmap](#roadmap)
 
-### The name
+</div>
 
-影流 (*kage-nagare*) is Japanese-inspired and means roughly "shadow flow": the part of a data
-flow you do not see until it fails. The tool follows that shadow back to a probable cause.
+---
+
+## In 30 seconds
+
+New to all this? Start here.
+
+- **A data pipeline** is an automated job that moves and transforms data (AWS Glue, Azure Data Factory and Google Dataflow are three popular ones). Sometimes a run fails and leaves a long, cryptic error.
+- **The problem:** the same kind of failure (no permission, out of memory, a column that changed, a quota) is worded differently on each cloud, so you have to know each cloud's jargon to read it.
+- **What Kagenagare does:** you give it the failure data. It names the problem in one common vocabulary, gives the likely causes, and lists the next things to check.
+- **What you do:** pick your cloud, fill in a few fields, copy the command it builds, run it in your own terminal, and drop the resulting file onto the page. Nothing to configure.
+- **What it never does:** it never connects to your cloud, never changes anything, and never sends data anywhere unless you turn on the optional AI mode, which only sends text with secrets masked.
+
+Think of it as a colleague who has seen every kind of pipeline failure on every cloud and answers in plain words.
+
+The name 影流 (*kage-nagare*) means roughly "shadow flow": the part of a data flow you do not see until it fails.
+
+**Who it is for:** data engineers, analysts and on-call people who run pipelines on more than one cloud, and anyone who inherits a failing pipeline and does not know that cloud's error codes.
+
+## The problem
+
+An AWS `AccessDeniedException`, an Azure `AuthorizationFailed` and a GCP `PERMISSION_DENIED` are the same class of failure, but each provider's tools only understand their own service and their own wording. Teams that run pipelines on several clouds, or inherit one cloud's pipelines and another cloud's on-call rotation, end up translating by hand.
+
+There is no small, open, vendor-neutral tool that takes failed runs from several clouds and triages them into one vocabulary. Kagenagare fills that gap: one command, one set of categories, one report format, wherever the pipeline ran.
+
+| | Cloud consoles | Kagenagare |
+| --- | --- | --- |
+| Works across AWS, Azure and GCP | No, one each | **Yes** |
+| Same wording for the same problem | No | **Yes** |
+| Needs access to your cloud account | Yes | **No: you export the data yourself** |
+| Works offline | No | **Yes** |
+| Secrets masked in every report | n/a | **Yes** |
+| Install footprint | n/a | **Zero dependencies** |
+
+## The local web UI
+
+Prefer clicking to typing? Run:
+
+```bash
+kagenagare ui
+```
+
+A page opens on your own computer (`127.0.0.1` only, nothing leaves it). It walks you through three steps: pick your cloud, **fill in a few fields and copy the exact command it builds for you**, then drop the file it produces. Results show "what to do now" first, with the reasoning and technical details collapsed. It is available in English and Spanish, with light and dark themes and an adjustable glass transparency. Try it without any cloud data at `#demo-aws`, `#demo-azure` or `#demo-gcp` on the page address.
 
 ## Install
 
@@ -93,12 +123,14 @@ account ID; none of them appear in the report.
 kagenagare diagnose FILE [--cloud {aws,azure,gcp}] [--format {text,markdown,json}]
                          [--llm] [--model MODEL]
 kagenagare redact FILE
+kagenagare ui [--port PORT] [--no-open]
 kagenagare --version
 ```
 
 - `FILE` is a path, or `-` to read from stdin. UTF-8 with or without a BOM is accepted.
 - `--cloud` forces the input format. By default the cloud is detected from the JSON shape.
 - `--format` selects the report format (default `text`).
+- `ui` starts the local web page (default port 8765) and opens your browser; `--no-open` skips that.
 - `--llm` and `--model` enable the optional AI analysis (see [Privacy model](#privacy-model)).
 
 You can pipe a cloud CLI straight into it:
@@ -140,20 +172,21 @@ the message comes from `error.message` or `message`.
 ### GCP Dataflow
 
 ```bash
+# job state only
 gcloud dataflow jobs describe <job-id> --region <region> --format=json > dataflow.json
+
+# error text (Dataflow keeps it in a separate messages API)
+curl -s -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+  "https://dataflow.googleapis.com/v1b3/projects/<project>/locations/<region>/jobs/<job-id>/messages?minimumImportance=JOB_MESSAGE_ERROR" > messages.json
 ```
 
 A single job object, a list of jobs, or an object with a `jobs` list is accepted. Jobs in
-`JOB_STATE_FAILED`, `JOB_STATE_CANCELLED` or `JOB_STATE_UPDATED` are diagnosed.
+`JOB_STATE_FAILED` or `JOB_STATE_CANCELLED` are diagnosed. The error text comes from the
+`jobMessages` response above (only `JOB_MESSAGE_ERROR` entries count), or from a `messages`
+list on the job, falling back to `statusMessage`. A job description alone usually has no
+error text, so it is reported as `unknown`.
 
-Note: the job description alone usually does not contain the error text. The connector reads
-the error from an optional `messages` list on the job (entries with `messageImportance` of
-`JOB_MESSAGE_ERROR` or `JOB_MESSAGE_WARNING` and a `messageText`), falling back to
-`statusMessage`. To get a useful diagnosis, add the job's error messages to the JSON under
-`messages`, as in `tests/fixtures/gcp_dataflow_failed.json`. The Dataflow job messages API
-returns entries in that shape; how you export them depends on your tooling (check
-`gcloud dataflow --help` for what your SDK version offers). Without error text the
-failure is reported as `unknown`.
+The easiest way to get the exact command for your job is the [local web UI](#the-local-web-ui).
 
 ## Output formats
 
@@ -249,8 +282,7 @@ please report it privately (see [SECURITY.md](SECURITY.md)).
 
 - **`Could not detect the cloud from the input`**: the JSON does not match any of the shapes
   above. Pass `--cloud aws|azure|gcp` to force a connector.
-- **`UnicodeEncodeError` on Windows** when output is redirected or piped (the help text
-  contains 影流): set `PYTHONIOENCODING=utf-8` for that shell.
+- **Windows PowerShell 5.1 and `> file`**: it saves UTF-16. Kagenagare detects that by its BOM, so no conversion is needed.
 
 ## Roadmap
 
@@ -258,7 +290,6 @@ Planned, **not implemented yet**:
 
 - Live, read-only cloud connectors that fetch failed runs directly with your credentials
 - An MCP server so AI assistants and agents can call the diagnosis as a tool
-- A small web UI for browsing reports
 - More services and richer rules, contributed by people who run them
 - Publishing to PyPI
 

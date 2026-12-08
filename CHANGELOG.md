@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Local web UI (`kagenagare ui`): guided command builder for AWS, Azure and GCP, EN/ES, light/dark.
+- GCP Dataflow: reads the REST `jobMessages` response; CLI reads UTF-16 input (Windows PowerShell 5.1).
+- Bilingual README and CONTRIBUTING, banner, logo, `.editorconfig`.
 - README with install, usage, input, output, exit code, category and privacy documentation.
 - Contributing guide, Code of Conduct (Contributor Covenant 2.1), security policy and
   changelog.

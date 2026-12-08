@@ -1,5 +1,7 @@
 # Contributing to Kagenagare
 
+[English](CONTRIBUTING.md) · [Español](CONTRIBUTING.es.md)
+
 Thanks for your interest. Bug reports, new classifier rules, better redaction patterns,
 connectors and documentation fixes are all welcome.
 

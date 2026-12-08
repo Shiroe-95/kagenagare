@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-labelledby="t d">
+  <title id="t">Kagenagare</title>
+  <desc id="d">A failed pipeline run on three clouds flows into one plain-language diagnosis.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1030"/>
+      <stop offset="1" stop-color="#16285a"/>
+    </linearGradient>
+    <linearGradient id="flow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7C5CFF"/>
+      <stop offset=".55" stop-color="#3D7BFF"/>
+      <stop offset="1" stop-color="#14C8E8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="380" fill="url(#bg)"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M560 250 C650 150 740 150 800 215 S960 290 1140 160" stroke="#000" stroke-opacity=".3" stroke-width="30" transform="translate(8 10)"/>
+    <path d="M560 250 C650 150 740 150 800 215 S960 290 1140 160" stroke="url(#flow)" stroke-width="30"/>
+    <path d="M560 190 C640 110 720 110 780 160 S940 215 1140 105" stroke="url(#flow)" stroke-width="14" stroke-opacity=".55"/>
+    <path d="M580 310 C660 250 730 255 790 285 S950 335 1120 270" stroke="url(#flow)" stroke-width="9" stroke-opacity=".35"/>
+  </g>
+  <circle cx="1140" cy="160" r="15" fill="#fff"/>
+  <circle cx="1140" cy="160" r="6.5" fill="#3D7BFF"/>
+  <text x="64" y="150" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="68" font-weight="700" fill="#ffffff">Kagenagare</text>
+  <text x="68" y="196" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="34" fill="#9fb4ff">影流 · shadow flow</text>
+  <text x="68" y="248" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="24" fill="#d6defa">Why did my data pipeline fail?</text>
+  <text x="68" y="282" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="24" fill="#14C8E8" font-weight="600">One answer for AWS, Azure and Google Cloud.</text>
+  <text x="68" y="334" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#8a9ad0">read-only · offline by default · zero dependencies · Apache-2.0</text>
+</svg>
