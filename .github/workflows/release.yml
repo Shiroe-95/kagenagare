@@ -1,0 +1,119 @@
+# Release workflow: builds the sdist and wheel on every `v*` tag, publishes them
+# to PyPI through Trusted Publishing (OIDC, no API token), and creates a GitHub
+# Release with the same files and auto-generated notes.
+#
+# ONE-TIME SETUP REQUIRED BY THE PROJECT OWNER (this workflow will fail at the
+# "Publish to PyPI" step until it is done; it has not been tested against PyPI):
+#
+#   1. On PyPI, open https://pypi.org/manage/account/publishing/ (for a project
+#      that does not exist yet, use "Add a new pending publisher"; for an
+#      existing project use Manage project > Publishing) and register:
+#        - PyPI project name: kagenagare
+#        - Owner:             Shiroe-95
+#        - Repository name:   kagenagare
+#        - Workflow name:     release.yml
+#        - Environment name:  pypi
+#   2. On GitHub, create the environment `pypi` in
+#      Settings > Environments. Optionally add required reviewers and restrict
+#      deployment to tags matching `v*` so a release needs manual approval.
+#   3. Make sure the tag matches `project.version` in pyproject.toml
+#      (tag v0.1.0 <-> version 0.1.0); the build job enforces this.
+#
+# No secrets are needed: PyPI trusts the short-lived OIDC token GitHub issues
+# to the `publish-pypi` job, the only job granted `id-token: write`.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build distributions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+
+      - name: Build sdist and wheel
+        run: uv build
+
+      - name: Check distribution metadata
+        run: uvx twine check --strict dist/*
+
+      - name: Verify tag matches package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          if [ ! -f "dist/kagenagare-${version}.tar.gz" ]; then
+            echo "::error::Tag ${TAG} does not match the version built in dist/:"
+            ls dist
+            exit 1
+          fi
+
+      - name: Upload distributions
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/kagenagare/
+    permissions:
+      id-token: write
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@v1.14.3
+
+  github-release:
+    name: Create GitHub Release
+    needs: [build, publish-pypi]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$TAG" \
+            --generate-notes \
+            --verify-tag
