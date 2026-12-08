@@ -54,13 +54,31 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     d.add_argument("--model", help="LLM model id (default: env KAGENAGARE_MODEL or built-in)")
 
+    u = sub.add_parser("ui", help="open the local, offline web interface in your browser")
+    u.add_argument("--port", type=int, default=8765, help="port on 127.0.0.1 (default 8765)")
+    u.add_argument("--no-open", action="store_true", help="do not open the browser automatically")
+
     r = sub.add_parser("redact", help="mask secrets/PII in a text file (preview what --llm sends)")
     r.add_argument("file", help="text file or '-' for stdin")
     return p
 
 
+def _force_utf8() -> None:
+    """Windows consoles/pipes default to cp1252, which cannot print 影流."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8", errors="replace")
+
+
 def main(argv: list[str] | None = None) -> int:
+    _force_utf8()
     args = _build_parser().parse_args(argv)
+
+    if args.cmd == "ui":
+        from .ui import run  # lazy: keeps CLI start-up fast
+
+        return run(port=args.port, open_browser=not args.no_open)
 
     if args.cmd == "redact":
         try:

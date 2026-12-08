@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Kagenagare 影流</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+  <header class="top">
+    <a class="brand glass" href="/" aria-label="Kagenagare">
+      <img src="/logo.svg" alt="" width="34" height="34">
+      <span class="name">Kagenagare</span>
+    </a>
+    <div class="settings-wrap">
+      <button id="settings-btn" class="icon-btn glass" type="button" aria-expanded="false"
+              aria-controls="settings" aria-label="Settings" data-i18n-aria="settings">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+      </button>
+      <div id="settings" class="pop glass" hidden>
+        <label class="row">
+          <span data-i18n="transparency">Glass transparency</span>
+          <input id="glass" type="range" min="0" max="100" value="55">
+        </label>
+        <div class="row">
+          <span data-i18n="theme">Appearance</span>
+          <div class="seg" role="group" aria-label="Appearance">
+            <button type="button" data-theme="auto" aria-pressed="true" data-i18n="auto">Auto</button>
+            <button type="button" data-theme="light" aria-pressed="false" data-i18n="light">Light</button>
+            <button type="button" data-theme="dark" aria-pressed="false" data-i18n="dark">Dark</button>
+          </div>
+        </div>
+        <div class="row">
+          <span data-i18n="language">Language</span>
+          <div class="seg" role="group" aria-label="Language">
+            <button type="button" data-lang="en" aria-pressed="true">English</button>
+            <button type="button" data-lang="es" aria-pressed="false">Español</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="shell">
+    <section class="hero">
+      <h1 data-i18n="title">Why did my data pipeline fail?</h1>
+      <p class="lead" data-i18n="lead">Get a plain-language answer in three steps. Nothing leaves your computer.</p>
+    </section>
+
+    <section class="glass panel guide" aria-labelledby="s1">
+      <div class="step"><span class="num" aria-hidden="true">1</span>
+        <h2 id="s1" data-i18n="step1">Where does your pipeline run?</h2></div>
+      <div class="tabs" role="tablist" aria-label="Cloud">
+        <button role="tab" id="tab-aws" aria-selected="true" aria-controls="cmd" data-cloud="aws">AWS</button>
+        <button role="tab" id="tab-azure" aria-selected="false" aria-controls="cmd" data-cloud="azure" tabindex="-1">Azure</button>
+        <button role="tab" id="tab-gcp" aria-selected="false" aria-controls="cmd" data-cloud="gcp" tabindex="-1">Google Cloud</button>
+      </div>
+
+      <div class="step"><span class="num" aria-hidden="true">2</span>
+        <h2 data-i18n="step2">Run this command, then come back</h2></div>
+      <div id="fields" class="fields"></div>
+      <div id="cmd" role="tabpanel" class="cmd">
+        <code id="cmd-text" tabindex="0" aria-label="Command"></code>
+        <button id="copy" class="btn primary" type="button" data-i18n="copy">Copy</button>
+      </div>
+      <p id="cmd-note" class="note" role="status"></p>
+      <p id="cmd-extra" class="note sub"></p>
+    </section>
+
+    <section class="glass panel drop" id="drop" aria-labelledby="s3">
+      <div class="step"><span class="num" aria-hidden="true">3</span>
+        <h2 id="s3" data-i18n="step3">Drop the file here</h2></div>
+      <button id="choose" class="drop-target" type="button">
+        <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M24 32V10m0 0-8 8m8-8 8 8M9 30v6a3 3 0 0 0 3 3h24a3 3 0 0 0 3-3v-6"/></svg>
+        <span class="big" data-i18n="dropBig">Drop your file here, or click to choose</span>
+        <span class="small" data-i18n="dropSmall">The .json file you just created</span>
+      </button>
+      <div class="alt">
+        <button id="paste-toggle" class="link" type="button" aria-expanded="false" aria-controls="paste-box" data-i18n="paste">Paste text instead</button>
+        <span aria-hidden="true">·</span>
+        <button id="demo" class="link" type="button" data-i18n="demo">No file? Try a demo</button>
+      </div>
+      <div id="paste-box" hidden>
+        <textarea id="paste" rows="6" spellcheck="false" aria-label="JSON" placeholder="{ ... }"></textarea>
+        <button class="btn primary" id="run-paste" type="button" data-i18n="diagnose">Diagnose</button>
+      </div>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+      <p class="privacy"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1 14-3.5-3.5 1.4-1.4L11 13.2l4.1-4.1 1.4 1.4L11 16Z"/></svg>
+        <span data-i18n="privacy">Private by design: everything stays on this computer.</span></p>
+    </section>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <section id="summary" aria-live="polite"></section>
+    <section id="results" aria-label="Results"></section>
+
+    <footer class="foot">
+      Apache-2.0 · Wilson Vargas Martínez ·
+      <a href="https://github.com/Shiroe-95/kagenagare" rel="noopener noreferrer">GitHub</a>
+    </footer>
+  </main>
+
+  <div id="veil" class="veil" hidden aria-hidden="true"><div class="glass"><strong data-i18n="release">Release to analyse</strong></div></div>
+  <script src="/app.js"></script>
+</body>
+</html>

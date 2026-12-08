@@ -1,0 +1,7 @@
+{"JobRuns": [
+ {"Id": "jr_111", "JobName": "orders-etl", "JobRunState": "FAILED", "StartedOn": "2026-12-01T03:00:00Z",
+  "ErrorMessage": "AccessDeniedException: User: arn:aws:sts::123456789012:assumed-role/etl/jr (AKIAABCDEFGHIJKLMNOP) is not authorized to perform s3:GetObject on s3://data-lake/raw/orders/ contact ops@example.com"},
+ {"Id": "jr_112", "JobName": "orders-etl", "JobRunState": "SUCCEEDED", "StartedOn": "2026-12-02T03:00:00Z"},
+ {"Id": "jr_113", "JobName": "events-etl", "JobRunState": "FAILED", "StartedOn": "2026-12-03T03:00:00Z",
+  "ErrorMessage": "Container killed by YARN for exceeding memory limits. java.lang.OutOfMemoryError: Java heap space"}
+]}

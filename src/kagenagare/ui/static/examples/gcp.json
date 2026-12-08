@@ -1,0 +1,6 @@
+{"id": "2026-12-01_00_00_00-123", "name": "stream-enrich", "currentState": "JOB_STATE_FAILED",
+ "createTime": "2026-12-01T00:00:00Z",
+ "messages": [
+  {"messageImportance": "JOB_MESSAGE_BASIC", "messageText": "Worker pool started."},
+  {"messageImportance": "JOB_MESSAGE_ERROR", "messageText": "RESOURCE_EXHAUSTED: Quota 'CPUS' exceeded. Limit 24 in region us-central1."}
+ ]}
