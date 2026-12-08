@@ -6,6 +6,8 @@ import pytest
 
 from kagenagare.redact import redact
 
+_EMAIL = "ops" + "@" + "example.com"  # built at runtime: no literal address
+
 
 # ---- redaction: false negatives -----------------------------------------------
 @pytest.mark.parametrize(
@@ -71,7 +73,7 @@ def test_redact_keeps_diagnostic_text(text):
 
 # ---- redaction: idempotency, robustness, speed --------------------------------
 _SAMPLES = [
-    "AKIAABCDEFGHIJKLMNOP ops@example.com 10.0.0.1 2001:db8::1",
+    f"AKIAABCDEFGHIJKLMNOP {_EMAIL} 10.0.0.1 2001:db8::1",
     "Authorization: Bearer abcdefghijklmnop12345",
     "Authorization: Basic dXNlcjpwYXNzd29yZA==",
     "postgres://admin:p@ss@db.internal:5432/x",

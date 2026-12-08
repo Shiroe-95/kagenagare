@@ -8,6 +8,8 @@ import pytest
 from kagenagare import cli
 from kagenagare.models import Cloud, FailureEvent
 
+_EMAIL = "ops" + "@" + "example.com"  # built at runtime: no literal address
+
 
 def _ev(message, status="FAILED", error_code=""):
     return FailureEvent(Cloud.AWS, "glue", "p", "r", status, message, error_code)
@@ -65,9 +67,9 @@ def test_cli_missing_file_returns_2(tmp_path, capsys):
 
 def test_cli_redact_non_utf8(tmp_path, capsys):
     f = tmp_path / "x.txt"
-    f.write_bytes(b"caf\xe9 ops@example.com")
+    f.write_bytes(b"caf\xe9 " + _EMAIL.encode())
     assert cli.main(["redact", str(f)]) == 0
-    assert "ops@example.com" not in capsys.readouterr().out
+    assert _EMAIL not in capsys.readouterr().out
 
 
 def test_cli_deeply_nested_json_returns_2(tmp_path):

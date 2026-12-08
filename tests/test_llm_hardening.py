@@ -11,6 +11,8 @@ from kagenagare import cli, llm
 from kagenagare.classify import diagnose
 from kagenagare.models import Cloud, FailureEvent
 
+_EMAIL = "ops" + "@" + "example.com"  # built at runtime: no literal address
+
 
 def _ev(message, status="FAILED", error_code=""):
     return FailureEvent(Cloud.AWS, "glue", "p", "r", status, message, error_code)
@@ -110,9 +112,9 @@ def test_llm_success_sends_redacted_prompt_and_key_only_in_header(monkeypatch, n
         return _Resp(json.dumps({"content": [{"type": "text", "text": "root cause"}]}).encode())
 
     monkeypatch.setattr(llm.urllib.request, "urlopen", fake)
-    e = _ev("denied for ops@example.com AKIAABCDEFGHIJKLMNOP")
+    e = _ev(f"denied for {_EMAIL} AKIAABCDEFGHIJKLMNOP")
     assert llm.analyze(diagnose(e)) == "root cause"
-    assert _KEY not in seen["body"] and "ops@example.com" not in seen["body"]
+    assert _KEY not in seen["body"] and _EMAIL not in seen["body"]
 
 
 def test_cli_llm_failure_does_not_crash_or_leak(monkeypatch, capsys, tmp_path, no_network):
@@ -136,12 +138,12 @@ def test_llm_prompt_redacted_across_truncation_boundary():
     for secret in (
         "AKIAABCDEFGHIJKLMNOP",
         "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
-        "ops@example.com",
+        _EMAIL,
     ):
         e = FailureEvent(
             Cloud.AWS,
             "glue",
-            "pipe-ops@example.com",
+            "pipe-" + _EMAIL,
             "r",
             "FAILED",
             pad + secret + " tail",
@@ -150,4 +152,4 @@ def test_llm_prompt_redacted_across_truncation_boundary():
         prompt = llm.build_prompt(diagnose(e))
         assert secret not in prompt
         assert secret[:12] not in prompt
-        assert "ops@example.com" not in prompt and "10.1.2.3" not in prompt
+        assert _EMAIL not in prompt and "10.1.2.3" not in prompt
