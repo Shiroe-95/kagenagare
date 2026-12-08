@@ -16,7 +16,7 @@ A read-only command-line tool and local web page that reads the failure data you
 ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen)
 ![Cloud calls: 0](https://img.shields.io/badge/cloud%20calls-0-brightgreen)
 
-[In 30 seconds](#in-30-seconds) · [The problem](#the-problem) · [The local web UI](#the-local-web-ui) · [Install](#install) · [Quick start](#quick-start) · [Usage](#usage) · [Privacy](#privacy-model) · [Roadmap](#roadmap)
+[In 30 seconds](#in-30-seconds) · [The problem](#the-problem) · [The local web UI](#the-local-web-ui) · [Install](#install) · [Quick start](#quick-start) · [Usage](#usage) · [Privacy](#privacy-model) · [Sources](#research-and-sources) · [Roadmap](#roadmap)
 
 </div>
 
@@ -279,6 +279,10 @@ Redaction is pattern-based and cannot recognise every secret format or every pie
 personal data. If your pipeline names themselves are sensitive, or your errors contain
 secrets in an unusual format, do not use `--llm`. If you find a secret that gets through,
 please report it privately (see [SECURITY.md](SECURITY.md)).
+
+## Research and sources
+
+Every command, status list and privacy decision maps to a public source (AWS, Microsoft Learn, Google Cloud, CWE, OWASP, MDN), with how each was checked and what was **not** verified: [docs/research.md](docs/research.md).
 
 ## Troubleshooting
 

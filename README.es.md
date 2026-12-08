@@ -16,7 +16,7 @@ Una herramienta de solo lectura, por línea de comandos y con página web local,
 ![Dependencias: 0](https://img.shields.io/badge/dependencias-0-brightgreen)
 ![Llamadas a la nube: 0](https://img.shields.io/badge/llamadas%20a%20la%20nube-0-brightgreen)
 
-[En 30 segundos](#en-30-segundos) · [El problema](#el-problema) · [La página web local](#la-página-web-local) · [Instalación](#instalación) · [Inicio rápido](#inicio-rápido) · [Privacidad](#privacidad) · [Hoja de ruta](#hoja-de-ruta)
+[En 30 segundos](#en-30-segundos) · [El problema](#el-problema) · [La página web local](#la-página-web-local) · [Instalación](#instalación) · [Inicio rápido](#inicio-rápido) · [Privacidad](#privacidad) · [Fuentes](#investigación-y-fuentes) · [Hoja de ruta](#hoja-de-ruta)
 
 </div>
 
@@ -99,6 +99,10 @@ Los comandos para Azure y GCP, los formatos de salida, los códigos de salida y 
 - **Secretos ocultos** (claves, tokens, cadenas de conexión, correos, IPs, IDs de cuenta) en todos los formatos de salida.
 - **`--llm` es opcional.** Solo entonces se envía a la API de Anthropic el texto del error ya enmascarado. Con `kagenagare redact archivo.txt` ves exactamente qué se enviaría.
 - El enmascarado se basa en patrones y no reconoce todos los formatos posibles. Si tus errores pueden contener secretos poco comunes, no uses `--llm`. Detalles en [Privacy model](README.md#privacy-model) y en [SECURITY.md](SECURITY.md).
+
+## Investigación y fuentes
+
+Cada comando, lista de estados y decisión de privacidad tiene una fuente pública (AWS, Microsoft Learn, Google Cloud, CWE, OWASP, MDN), con cómo se comprobó y qué **no** se verificó: [docs/investigacion.md](docs/investigacion.md).
 
 ## Hoja de ruta
 
