@@ -100,6 +100,10 @@ Los comandos para Azure y GCP, los formatos de salida, los códigos de salida y 
 - **`--llm` es opcional.** Solo entonces se envía a la API de Anthropic el texto del error ya enmascarado. Con `kagenagare redact archivo.txt` ves exactamente qué se enviaría.
 - El enmascarado se basa en patrones y no reconoce todos los formatos posibles. Si tus errores pueden contener secretos poco comunes, no uses `--llm`. Detalles en [Privacy model](README.md#privacy-model) y en [SECURITY.md](SECURITY.md).
 
+## Ejecutarlo automáticamente
+
+Kagenagare usa códigos de salida y stdin, así que funciona en un pipeline programado de Azure DevOps, en GitHub Actions o en cualquier CI: [docs/integrations.md](docs/integrations.md) (en inglés; ejemplos escritos desde la documentación de cada proveedor, aún no ejecutados en cuentas reales).
+
 ## Investigación y fuentes
 
 Cada comando, lista de estados y decisión de privacidad tiene una fuente pública (AWS, Microsoft Learn, Google Cloud, CWE, OWASP, MDN), con cómo se comprobó y qué **no** se verificó: [docs/investigacion.md](docs/investigacion.md).

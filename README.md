@@ -280,6 +280,10 @@ personal data. If your pipeline names themselves are sensitive, or your errors c
 secrets in an unusual format, do not use `--llm`. If you find a secret that gets through,
 please report it privately (see [SECURITY.md](SECURITY.md)).
 
+## Running it automatically
+
+Kagenagare uses exit codes and stdin, so it works in a scheduled Azure DevOps pipeline, GitHub Actions or any CI: [docs/integrations.md](docs/integrations.md) (examples written from vendor docs, not yet run on live accounts).
+
 ## Research and sources
 
 Every command, status list and privacy decision maps to a public source (AWS, Microsoft Learn, Google Cloud, CWE, OWASP, MDN), with how each was checked and what was **not** verified: [docs/research.md](docs/research.md).
