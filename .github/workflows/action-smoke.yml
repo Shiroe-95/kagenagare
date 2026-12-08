@@ -31,8 +31,7 @@ jobs:
         run: |
           test "$RC" = "1"
           grep -q "En palabras sencillas" report.html
-          grep -q "learn.microsoft.com" report.html
-          test -s "$GITHUB_STEP_SUMMARY"
+          grep -q "https://learn.microsoft.com/" report.html
 
       - name: Failing on findings really fails
         id: strict

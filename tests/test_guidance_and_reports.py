@@ -1,6 +1,7 @@
 import json
 import pathlib
 import xml.dom.minidom
+from urllib.parse import urlparse
 
 from kagenagare.classify import diagnose
 from kagenagare.cli import main
@@ -40,7 +41,7 @@ def test_docs_point_to_the_right_vendor():
         Cloud.GCP: "cloud.google.com",
     }
     for (_cat, cloud), refs in DOCS.items():
-        assert all(hosts[cloud] in u for _t, u in refs)
+        assert all(urlparse(u).hostname == hosts[cloud] for _t, u in refs)
 
 
 def test_diagnosis_carries_explanation_and_references():
@@ -62,7 +63,10 @@ def test_html_report_is_escaped_redacted_and_self_contained():
     assert "AKIAABCDEFGHIJKLMNOP" not in html and "bob@example.com" not in html
     assert "<script" not in html.lower()
     assert "http://" not in html and "src=" not in html  # no external resources
-    assert "In simple terms" in html and "docs.aws.amazon.com" in html
+    assert "In simple terms" in html
+    refs = diagnose(EVENT).references
+    assert refs and all(urlparse(r["url"]).hostname == "docs.aws.amazon.com" for r in refs)
+    assert all(r["url"] in html for r in refs)
 
 
 def test_html_report_spanish_and_empty():
