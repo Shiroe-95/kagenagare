@@ -2,14 +2,48 @@
 /* Kagenagare UI logic. SECURITY: all dynamic text is written with textContent
    (never as markup), because error messages come from untrusted logs. */
 
-const CMD = {
-  aws: { text: "aws glue get-job-runs --job-name YOUR_JOB_NAME > runs.json", file: "runs.json" },
-  azure: {
-    text: "az datafactory pipeline-run query-by-factory --factory-name YOUR_FACTORY --resource-group YOUR_GROUP "
-      + "--last-updated-after 2026-01-01T00:00:00Z --last-updated-before 2026-12-31T00:00:00Z > runs.json",
+// Command builder: fields -> live command. Values are restricted to shell-safe characters.
+// Commands verified against: AWS CLI help (get-job-runs), Microsoft Learn (az datafactory), Google Cloud docs.
+const SAFE = {
+  name: /^[A-Za-z0-9._-]{1,255}$/, factory: /^[A-Za-z0-9-]{3,63}$/, group: /^[A-Za-z0-9._()-]{1,90}$/,
+  region: /^[a-z]{2,}(-[a-z0-9]+)+$/, jobId: /^[A-Za-z0-9_-]{5,100}$/, profile: /^[A-Za-z0-9._-]{1,64}$/,
+  guid: /^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$/,
+};
+const isoAgo = (days) => new Date(Date.now() - days * 864e5).toISOString().replace(/\.\d{3}Z$/, "Z");
+const BUILDERS = {
+  aws: {
     file: "runs.json",
+    fields: [
+      { id: "job", req: true, label: "fJob", ph: "my-glue-job", re: SAFE.name, tag: "YOUR_JOB_NAME" },
+      { id: "region", label: "fRegion", ph: "us-east-1", re: SAFE.region },
+      { id: "profile", label: "fProfile", ph: "default", re: SAFE.profile },
+    ],
+    segs: (v) => ["aws glue get-job-runs --job-name ", { f: "job" }, v.region && [" --region ", { f: "region" }],
+      v.profile && [" --profile ", { f: "profile" }], " --max-items 50 > runs.json"],
   },
-  gcp: { text: "gcloud dataflow jobs describe YOUR_JOB_ID --region YOUR_REGION --format=json > job.json", file: "job.json" },
+  azure: {
+    file: "runs.json",
+    fields: [
+      { id: "factory", req: true, label: "fFactory", ph: "my-data-factory", re: SAFE.factory, tag: "YOUR_FACTORY" },
+      { id: "group", req: true, label: "fGroup", ph: "my-resource-group", re: SAFE.group, tag: "YOUR_GROUP" },
+      { id: "days", label: "fWindow", select: [["1", "w1"], ["7", "w7"], ["30", "w30"]], def: "7" },
+      { id: "runId", label: "fRunId", ph: "00000000-0000-0000-0000-000000000000", re: SAFE.guid },
+    ],
+    segs: (v) => v.runId
+      ? ["az datafactory activity-run query-by-pipeline-run --factory-name ", { f: "factory" }, " --resource-group ", { f: "group" },
+         " --run-id ", { f: "runId" }, { lit: ` --last-updated-after ${isoAgo(+v.days || 7)} --last-updated-before ${isoAgo(0)}` }, " > runs.json"]
+      : ["az datafactory pipeline-run query-by-factory --factory-name ", { f: "factory" }, " --resource-group ", { f: "group" },
+         { lit: ` --last-updated-after ${isoAgo(+v.days || 7)} --last-updated-before ${isoAgo(0)}` },
+         " --filters operand=Status operator=Equals values=Failed > runs.json"],
+  },
+  gcp: {
+    file: "job.json",
+    fields: [
+      { id: "job", req: true, label: "fJobId", ph: "2026-12-01_00_00_00-1234567890", re: SAFE.jobId, tag: "YOUR_JOB_ID" },
+      { id: "region", req: true, label: "fRegion", ph: "us-central1", re: SAFE.region, def: "us-central1", tag: "YOUR_REGION" },
+    ],
+    segs: () => ["gcloud dataflow jobs describe ", { f: "job" }, " --region ", { f: "region" }, " --format=json > job.json"],
+  },
 };
 
 const I18N = {
@@ -18,15 +52,20 @@ const I18N = {
     auto: "Auto", light: "Light", dark: "Dark",
     title: "Why did my data pipeline fail?",
     lead: "Get a plain-language answer in three steps. Nothing leaves your computer.",
-    step1: "Where does your pipeline run?", step2: "Run this command, then come back", step3: "Drop the file here",
-    copy: "Copy", copied: "Copied ✓", again: "Analyse another file",
+    step1: "Where does your pipeline run?", step2: "Fill in your details, copy the command and run it", step3: "Drop the file here",
+    fJob: "Glue job name", fRegion: "Region (optional)", fProfile: "AWS profile (optional)", fFactory: "Data Factory name",
+    fGroup: "Resource group", fWindow: "How far back?", fJobId: "Dataflow job ID", fRunId: "Failed run ID (optional, for the exact error)",
+    w1: "Last 24 hours", w7: "Last 7 days", w30: "Last 30 days",
+    needFields: "Fill in the highlighted fields first", badChars: "That does not look valid for this field",
+    ready: "Ready. Copy it, run it in your terminal, then drop the file below.",
+    copy: "Copy", copied: "Copied ✓", copyHint: "Press Ctrl+C", again: "Analyse another file",
     dropBig: "Drop your file here, or click to choose", dropSmall: "The .json file you just created",
     paste: "Paste text instead", demo: "No file? Try a demo", diagnose: "Diagnose",
     privacy: "Private by design: everything stays on this computer.", release: "Release to analyse",
     note: {
-      aws: "Replace YOUR_JOB_NAME with the name of your Glue job. Needs the AWS CLI signed in.",
-      azure: "Replace the YOUR_ words with your own values. If a flag is rejected, check `az datafactory pipeline-run query-by-factory --help`.",
-      gcp: "Tip: the exported job needs its messages to include the error text; otherwise the answer may be “not recognised”.",
+      aws: "Needs the AWS CLI signed in. Leave region and profile empty to use your defaults. Shows your 50 most recent runs.",
+      azure: "Needs the Azure CLI signed in (az login). Lists failed runs first; paste one run ID above to get its exact error.",
+      gcp: "Needs the gcloud CLI signed in. This gives the job's state; Dataflow keeps error text in separate job messages, so the answer may say “not recognised”.",
     },
     working: "Reading your file…", bad: "I could not read that file. Is it the .json you created in step 2?",
     none: "No failed runs found", noneSub: "Everything in this file succeeded. Good news!",
@@ -45,8 +84,13 @@ const I18N = {
     auto: "Auto", light: "Claro", dark: "Oscuro",
     title: "¿Por qué falló mi pipeline de datos?",
     lead: "Obtén una respuesta en lenguaje sencillo en tres pasos. Nada sale de tu equipo.",
-    step1: "¿Dónde corre tu pipeline?", step2: "Ejecuta este comando y vuelve aquí", step3: "Suelta el archivo aquí",
-    copy: "Copiar", copied: "Copiado ✓", again: "Analizar otro archivo",
+    step1: "¿Dónde corre tu pipeline?", step2: "Completa tus datos, copia el comando y ejecútalo", step3: "Suelta el archivo aquí",
+    fJob: "Nombre del job de Glue", fRegion: "Región (opcional)", fProfile: "Perfil de AWS (opcional)", fFactory: "Nombre del Data Factory",
+    fGroup: "Grupo de recursos", fWindow: "¿Cuánto tiempo atrás?", fJobId: "ID del job de Dataflow", fRunId: "ID de la ejecución fallida (opcional, para el error exacto)",
+    w1: "Últimas 24 horas", w7: "Últimos 7 días", w30: "Últimos 30 días",
+    needFields: "Primero completa los campos resaltados", badChars: "Eso no parece válido para este campo",
+    ready: "Listo. Cópialo, ejecútalo en tu terminal y suelta abajo el archivo.",
+    copy: "Copiar", copied: "Copiado ✓", copyHint: "Pulsa Ctrl+C", again: "Analizar otro archivo",
     dropBig: "Suelta tu archivo aquí, o haz clic para elegirlo", dropSmall: "El archivo .json que acabas de crear",
     paste: "Pegar texto en su lugar", demo: "¿Sin archivo? Prueba una demo", diagnose: "Diagnosticar",
     privacy: "Privado por diseño: todo se queda en este equipo.", release: "Suelta para analizar",
@@ -89,7 +133,7 @@ function applyLang() {
   document.querySelectorAll("[data-i18n]").forEach((n) => { const v = t()[n.dataset.i18n]; if (typeof v === "string") n.textContent = v; });
   $("#settings-btn").setAttribute("aria-label", t().settings);
   document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
-  $("#cmd-note").textContent = t().note[cloud];
+  if ($("#fields")) renderFields();
   if (last) render(last);
 }
 const mq = matchMedia("(prefers-color-scheme: dark)");
@@ -117,14 +161,74 @@ sBtn.addEventListener("click", () => toggleSettings(sPop.hidden));
 document.addEventListener("click", (e) => { if (!sPop.hidden && !sPop.contains(e.target) && !sBtn.contains(e.target)) toggleSettings(false); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !sPop.hidden) { toggleSettings(false); sBtn.focus(); } });
 
-/* ---------- step 1/2: cloud tabs + command ---------- */
+/* ---------- step 1/2: cloud tabs + command builder ---------- */
 const tabs = [...document.querySelectorAll("[data-cloud]")];
+const values = { aws: {}, azure: {}, gcp: {} };
+Object.entries(BUILDERS).forEach(([c, B]) => B.fields.forEach((f) => { if (f.def) values[c][f.id] = f.def; }));
+
+function fieldState(f, v) {
+  const val = (v[f.id] || "").trim();
+  if (f.select) return { val, valid: true, empty: false };
+  if (!val) return { val, valid: !f.req, empty: true };
+  const good = f.re.test(val);
+  return { val, valid: good, empty: false, bad: !good };
+}
+
+function renderFields() {
+  const box = $("#fields"); box.replaceChildren();
+  BUILDERS[cloud].fields.forEach((f) => {
+    const wrap = el("div", "field" + (f.id === "runId" ? " wide" : "")), lab = el("label", "", t()[f.label] + (f.req ? " *" : "")); lab.htmlFor = "f-" + f.id;
+    let input;
+    if (f.select) {
+      input = document.createElement("select");
+      f.select.forEach(([v, k]) => { const o = el("option", "", t()[k]); o.value = v; input.append(o); });
+    } else { input = document.createElement("input"); input.type = "text"; input.placeholder = f.ph; input.autocomplete = "off"; input.spellcheck = false; }
+    input.id = "f-" + f.id; input.value = values[cloud][f.id] ?? "";
+    input.addEventListener("input", () => { values[cloud][f.id] = input.value; renderCommand(); });
+    wrap.append(lab, input, el("div", "ferr")); box.append(wrap);
+  });
+  renderCommand();
+}
+
+function commandParts() {
+  const B = BUILDERS[cloud], v = values[cloud], st = {};
+  B.fields.forEach((f) => { st[f.id] = fieldState(f, v); });
+  const out = []; let ready = true;
+  const push = (seg) => {
+    if (!seg) return;
+    if (Array.isArray(seg)) { seg.forEach(push); return; }
+    if (typeof seg === "string") { out.push({ text: seg }); return; }
+    if (seg.lit) { out.push({ text: seg.lit }); return; }
+    const f = B.fields.find((x) => x.id === seg.f), s = st[seg.f];
+    if (s.valid && !s.empty) out.push({ text: s.val, kind: "val" });
+    else { out.push({ text: f.tag || ("<" + f.id + ">"), kind: "ph" }); ready = false; }
+  };
+  const clean = Object.fromEntries(Object.entries(st).map(([k, x]) => [k, x.valid && !x.empty ? x.val : ""]));
+  push(B.segs(clean));
+  // an optional field with a bad value blocks copying too
+  if (B.fields.some((f) => st[f.id].bad)) ready = false;
+  return { out, ready, st };
+}
+
+function renderCommand() {
+  const { out, ready, st } = commandParts();
+  const code = $("#cmd-text"); code.replaceChildren();
+  out.forEach((p) => { if (p.kind) code.append(el("span", p.kind, p.text)); else code.append(document.createTextNode(p.text)); });
+  document.querySelectorAll(".field").forEach((w, i) => {
+    const f = BUILDERS[cloud].fields[i], s = st[f.id], input = w.querySelector("input,select"), err = w.querySelector(".ferr");
+    const bad = !!s.bad; input.setAttribute("aria-invalid", String(bad)); err.textContent = bad ? t().badChars : "";
+  });
+  $("#copy").setAttribute("aria-disabled", String(!ready));
+  $("#cmd").classList.toggle("incomplete", !ready);
+  $("#cmd-note").textContent = ready ? t().ready : t().needFields;
+  $("#cmd-extra").textContent = t().note[cloud];
+}
+
 function selectCloud(c) {
   cloud = c;
   tabs.forEach((b) => { const on = b.dataset.cloud === c; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
-  $("#cmd-text").textContent = CMD[c].text;
-  $("#cmd-note").textContent = t().note[c];
   store.set("cloud", c);
+  renderFields();
 }
 tabs.forEach((b, i) => {
   b.addEventListener("click", () => selectCloud(b.dataset.cloud));
@@ -134,11 +238,35 @@ tabs.forEach((b, i) => {
   });
 });
 $("#copy").addEventListener("click", async () => {
-  const btn = $("#copy");
-  try { await navigator.clipboard.writeText(CMD[cloud].text); btn.textContent = t().copied; }
-  catch { const r = document.createRange(); r.selectNodeContents($("#cmd-text")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
-  setTimeout(() => { btn.textContent = t().copy; }, 1800);
+  const btn = $("#copy"), code = $("#cmd-text");
+  const { ready, st } = commandParts();
+  if (!ready) {
+    const first = BUILDERS[cloud].fields.find((f) => st[f.id].bad || (f.req && st[f.id].empty));
+    const input = first && $("#f-" + first.id); if (input) input.focus();
+    btn.textContent = t().needFields; setTimeout(() => { btn.textContent = t().copy; }, 2200); return;
+  }
+  let ok = false;
+  try {
+    // writeText can hang (never settle) when the tab is not focused, so never wait on it forever
+    await Promise.race([navigator.clipboard.writeText(code.textContent),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 1200))]);
+    ok = true;
+  } catch { /* fall back below */ }
+  if (!ok) {
+    const r = document.createRange(); r.selectNodeContents(code);
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    try { ok = document.execCommand("copy"); } catch { ok = false; }
+  }
+  btn.textContent = ok ? t().copied : t().copyHint;
+  setTimeout(() => { btn.textContent = t().copy; }, 2200);
 });
+
+/* Windows PowerShell 5.1 saves "> file" as UTF-16; decode by BOM so it just works. */
+async function readFile(f) {
+  const b = new Uint8Array(await f.arrayBuffer());
+  const enc = b[0] === 0xff && b[1] === 0xfe ? "utf-16le" : b[0] === 0xfe && b[1] === 0xff ? "utf-16be" : "utf-8";
+  return new TextDecoder(enc).decode(b).replace(/^\uFEFF/, "");
+}
 
 /* ---------- diagnose ---------- */
 const status = $("#status");
@@ -202,7 +330,7 @@ function reset() {
 /* ---------- step 3: file, drag anywhere, paste, demo ---------- */
 const fileInput = $("#file"), veil = $("#veil");
 $("#choose").addEventListener("click", () => fileInput.click());
-fileInput.addEventListener("change", async () => { const f = fileInput.files[0]; fileInput.value = ""; if (f) diagnoseText(await f.text()); });
+fileInput.addEventListener("change", async () => { const f = fileInput.files[0]; fileInput.value = ""; if (f) diagnoseText(await readFile(f)); });
 let depth = 0;
 const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
 window.addEventListener("dragenter", (e) => { if (hasFiles(e)) { e.preventDefault(); depth++; veil.hidden = false; } });
@@ -210,7 +338,7 @@ window.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault()
 window.addEventListener("dragleave", () => { depth = Math.max(0, depth - 1); if (!depth) veil.hidden = true; });
 window.addEventListener("drop", async (e) => {
   if (!hasFiles(e)) return; e.preventDefault(); depth = 0; veil.hidden = true;
-  const f = e.dataTransfer.files[0]; if (f) diagnoseText(await f.text());
+  const f = e.dataTransfer.files[0]; if (f) diagnoseText(await readFile(f));
 });
 const pBtn = $("#paste-toggle"), pBox = $("#paste-box");
 pBtn.addEventListener("click", () => { pBox.hidden = !pBox.hidden; pBtn.setAttribute("aria-expanded", String(!pBox.hidden)); if (!pBox.hidden) $("#paste").focus(); });
@@ -221,7 +349,7 @@ $("#demo").addEventListener("click", async () => {
 
 /* ---------- boot ---------- */
 applyTheme(store.get("theme", "auto")); applyGlass(slider.value);
-selectCloud(CMD[store.get("cloud", "aws")] ? store.get("cloud", "aws") : "aws");
+selectCloud(BUILDERS[store.get("cloud", "aws")] ? store.get("cloud", "aws") : "aws");
 applyLang();
 // shareable demo link: http://127.0.0.1:8765/#demo-aws (or -azure / -gcp)
 const demoHash = location.hash.match(/^#demo-(aws|azure|gcp)$/);

@@ -62,11 +62,13 @@
 
       <div class="step"><span class="num" aria-hidden="true">2</span>
         <h2 data-i18n="step2">Run this command, then come back</h2></div>
+      <div id="fields" class="fields"></div>
       <div id="cmd" role="tabpanel" class="cmd">
-        <code id="cmd-text" tabindex="0"></code>
-        <button id="copy" class="btn" type="button" data-i18n="copy">Copy</button>
+        <code id="cmd-text" tabindex="0" aria-label="Command"></code>
+        <button id="copy" class="btn primary" type="button" data-i18n="copy">Copy</button>
       </div>
-      <p id="cmd-note" class="note"></p>
+      <p id="cmd-note" class="note" role="status"></p>
+      <p id="cmd-extra" class="note sub"></p>
     </section>
 
     <section class="glass panel drop" id="drop" aria-labelledby="s3">

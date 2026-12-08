@@ -30,7 +30,7 @@
 }
 
 * { box-sizing: border-box; }
-html { color-scheme: light dark; }
+html { color-scheme: light dark; overflow-x: hidden; }
 body {
   margin: 0; min-height: 100vh; background: var(--base); color: var(--ink);
   font: 16px/1.55 var(--font); -webkit-font-smoothing: antialiased;
@@ -84,7 +84,9 @@ input[type="range"] { accent-color: var(--accent); width: 140px; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 
 /* ---- layout ---- */
-.shell { max-width: 860px; margin: 0 auto; padding: 8px 20px 60px; display: grid; gap: 18px; }
+.shell { max-width: 860px; margin: 0 auto; padding: 8px 20px 60px; display: grid; gap: 18px;
+         grid-template-columns: minmax(0, 1fr); }
+.shell > * { min-width: 0; }
 .hero { text-align: center; padding: 26px 0 6px; }
 .hero h1 { margin: 0 0 10px; font-size: clamp(28px, 5vw, 42px); line-height: 1.12; letter-spacing: -.03em; }
 .lead { margin: 0 auto; max-width: 560px; color: var(--ink-2); font-size: 17px; }
@@ -103,12 +105,13 @@ input[type="range"] { accent-color: var(--accent); width: 140px; }
 
 .cmd { display: flex; gap: 10px; align-items: stretch; }
 .cmd code { flex: 1; min-width: 0; font: 13.5px/1.5 var(--mono); padding: 14px 16px; border-radius: var(--radius-sm);
-            background: rgba(127,127,127,.16); overflow-x: auto; white-space: pre; }
+            background: rgba(127,127,127,.16); white-space: pre-wrap; overflow-wrap: anywhere; }
 .note { margin: 10px 0 0; font-size: 14px; color: var(--ink-2); min-height: 1.3em; }
 
 .btn { font: inherit; font-weight: 600; font-size: 15px; padding: 0 20px; min-height: 44px; border-radius: 999px; cursor: pointer;
        color: var(--ink); background: rgba(var(--glass-rgb), .7); border: 1px solid var(--stroke-soft); }
 .btn:hover { background: rgba(var(--glass-rgb), .95); }
+.cmd .btn { border-radius: var(--radius-sm); min-width: 96px; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .btn.primary:hover { filter: brightness(1.08); }
 .link { background: none; border: 0; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; padding: 8px 6px;
@@ -181,3 +184,20 @@ details.more pre { margin: 8px 0 0; padding: 12px; border-radius: var(--radius-s
 /* after a diagnosis, collapse the how-to so the answer is the first thing you see */
 .done .hero, .done .guide, .done .drop { display: none; }
 .sum .btn { justify-self: start; margin-top: 4px; }
+
+/* ---- command builder ---- */
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 14px; margin-bottom: 14px; }
+.field { display: grid; gap: 5px; align-content: start; }
+.field.wide { grid-column: 1 / -1; }
+.field label { font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+.field input, .field select { font: 15px var(--font); color: var(--ink); min-height: 44px; padding: 0 14px; border-radius: var(--radius-sm);
+  background: rgba(var(--glass-rgb), .65); border: 1.5px solid var(--stroke-soft); }
+.field input::placeholder { color: var(--ink-2); opacity: .55; }
+.field input[aria-invalid="true"] { border-color: var(--bad); }
+.ferr { font-size: 12.5px; color: var(--bad); }
+.cmd code .val { color: var(--accent); font-weight: 700; }
+.cmd code .ph { color: var(--warn); font-weight: 700; background: color-mix(in srgb, var(--warn) 16%, transparent);
+  border-radius: 6px; padding: 0 4px; outline: 1.5px dashed color-mix(in srgb, var(--warn) 60%, transparent); }
+.cmd.incomplete + .note { color: var(--warn); font-weight: 600; }
+.note.sub { margin-top: 2px; font-size: 13px; }
+.btn[aria-disabled="true"] { opacity: .55; }
