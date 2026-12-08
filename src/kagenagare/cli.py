@@ -15,15 +15,23 @@ from .redact import redact
 from .report import FORMATS
 
 
+def _decode(raw: bytes) -> str:
+    """Decode input bytes. Windows PowerShell 5.1 writes ``> file`` as UTF-16, so honour its BOM;
+    otherwise UTF-8 (BOM tolerated). Undecodable bytes are replaced, never fatal."""
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return raw.decode("utf-16", errors="replace")
+    return raw.decode("utf-8-sig", errors="replace")
+
+
 def _read(path: str) -> str:
-    """Read UTF-8 text (BOM tolerated); undecodable bytes are replaced, never fatal."""
+    """Read input text from a file or stdin (``-``)."""
     if path == "-":
         buf = getattr(sys.stdin, "buffer", None)
         if buf is not None:
-            return buf.read().decode("utf-8-sig", errors="replace")
-        return sys.stdin.read().removeprefix("﻿")
-    with open(path, encoding="utf-8-sig", errors="replace") as fh:
-        return fh.read()
+            return _decode(buf.read())
+        return sys.stdin.read().removeprefix("\ufeff")
+    with open(path, "rb") as fh:
+        return _decode(fh.read())
 
 
 def _write(text: str) -> None:

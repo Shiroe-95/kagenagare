@@ -1,4 +1,5 @@
-"""GCP Dataflow job JSON (optionally with a ``messages`` list of job messages)."""
+"""GCP Dataflow: a job (``gcloud dataflow jobs describe``), optionally with a ``messages`` list,
+or the REST ``projects.locations.jobs.messages.list`` response (``{"jobMessages": [...]}``)."""
 
 from __future__ import annotations
 
@@ -22,11 +23,43 @@ def _jobs(data: object) -> list[dict]:
     return []
 
 
+def _job_messages(data: object) -> list[dict] | None:
+    """Messages from a ``jobMessages`` REST response; None when the input is not that shape."""
+    if isinstance(data, dict) and isinstance(data.get("jobMessages"), list):
+        return [m for m in data["jobMessages"] if isinstance(m, dict)]
+    return None
+
+
 def matches(data: object) -> bool:
-    return bool(_jobs(data))
+    return bool(_jobs(data)) or _job_messages(data) is not None
+
+
+def _parse_messages(msgs: list[dict]) -> list[FailureEvent]:
+    """A messages-only response has no job state, so only explicit ERROR messages count."""
+    errors = [
+        m
+        for m in msgs
+        if m.get("messageImportance") == "JOB_MESSAGE_ERROR" and m.get("messageText") is not None
+    ]
+    if not errors:
+        return []
+    return [
+        FailureEvent(
+            cloud=Cloud.GCP,
+            service="dataflow",
+            pipeline="Dataflow job (messages only)",
+            run_id="",
+            status="JOB_MESSAGE_ERROR",
+            message=" | ".join(text(m.get("messageText")) for m in errors),
+            started_at=text(errors[0].get("time")),
+        )
+    ]
 
 
 def parse(data: object) -> list[FailureEvent]:
+    msgs = _job_messages(data)
+    if msgs is not None:
+        return _parse_messages(msgs)
     events = []
     for job in _jobs(data):
         state = text(job.get("currentState"))

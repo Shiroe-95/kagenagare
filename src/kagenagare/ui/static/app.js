@@ -7,6 +7,7 @@
 const SAFE = {
   name: /^[A-Za-z0-9._-]{1,255}$/, factory: /^[A-Za-z0-9-]{3,63}$/, group: /^[A-Za-z0-9._()-]{1,90}$/,
   region: /^[a-z]{2,}(-[a-z0-9]+)+$/, jobId: /^[A-Za-z0-9_-]{5,100}$/, profile: /^[A-Za-z0-9._-]{1,64}$/,
+  project: /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/,
   guid: /^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$/,
 };
 const isoAgo = (days) => new Date(Date.now() - days * 864e5).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -41,8 +42,16 @@ const BUILDERS = {
     fields: [
       { id: "job", req: true, label: "fJobId", ph: "2026-12-01_00_00_00-1234567890", re: SAFE.jobId, tag: "YOUR_JOB_ID" },
       { id: "region", req: true, label: "fRegion", ph: "us-central1", re: SAFE.region, def: "us-central1", tag: "YOUR_REGION" },
+      { id: "project", label: "fProject", ph: "my-gcp-project", re: SAFE.project, wide: true },
+      { id: "shell", label: "fShell", select: [["sh", "shSh"], ["ps", "shPs"]], def: "sh" },
     ],
-    segs: () => ["gcloud dataflow jobs describe ", { f: "job" }, " --region ", { f: "region" }, " --format=json > job.json"],
+    // With a project id we call the documented Dataflow messages REST method (error text);
+    // without it, gcloud describe gives the job state only.
+    segs: (v) => v.project
+      ? [v.shell === "ps" ? "curl.exe" : "curl", ' -s -H "Authorization: Bearer $(gcloud auth print-access-token)" ',
+         '"https://dataflow.googleapis.com/v1b3/projects/', { f: "project" }, "/locations/", { f: "region" }, "/jobs/", { f: "job" },
+         '/messages?minimumImportance=JOB_MESSAGE_ERROR" > messages.json']
+      : ["gcloud dataflow jobs describe ", { f: "job" }, " --region ", { f: "region" }, " --format=json > job.json"],
   },
 };
 
@@ -53,6 +62,7 @@ const I18N = {
     title: "Why did my data pipeline fail?",
     lead: "Get a plain-language answer in three steps. Nothing leaves your computer.",
     step1: "Where does your pipeline run?", step2: "Fill in your details, copy the command and run it", step3: "Drop the file here",
+    fProject: "Project ID (optional, to also get the error text)", fShell: "Your terminal", shSh: "macOS / Linux / Git Bash", shPs: "Windows PowerShell",
     fJob: "Glue job name", fRegion: "Region (optional)", fProfile: "AWS profile (optional)", fFactory: "Data Factory name",
     fGroup: "Resource group", fWindow: "How far back?", fJobId: "Dataflow job ID", fRunId: "Failed run ID (optional, for the exact error)",
     w1: "Last 24 hours", w7: "Last 7 days", w30: "Last 30 days",
@@ -65,7 +75,7 @@ const I18N = {
     note: {
       aws: "Needs the AWS CLI signed in. Leave region and profile empty to use your defaults. Shows your 50 most recent runs.",
       azure: "Needs the Azure CLI signed in (az login). Lists failed runs first; paste one run ID above to get its exact error.",
-      gcp: "Needs the gcloud CLI signed in. This gives the job's state; Dataflow keeps error text in separate job messages, so the answer may say “not recognised”.",
+      gcp: "Needs the gcloud CLI signed in. Without a project ID you get the job's state only; add your project ID to fetch the error messages too (they live in a separate Dataflow API).",
     },
     working: "Reading your file…", bad: "I could not read that file. Is it the .json you created in step 2?",
     none: "No failed runs found", noneSub: "Everything in this file succeeded. Good news!",
@@ -85,6 +95,7 @@ const I18N = {
     title: "¿Por qué falló mi pipeline de datos?",
     lead: "Obtén una respuesta en lenguaje sencillo en tres pasos. Nada sale de tu equipo.",
     step1: "¿Dónde corre tu pipeline?", step2: "Completa tus datos, copia el comando y ejecútalo", step3: "Suelta el archivo aquí",
+    fProject: "ID del proyecto (opcional, para obtener también el texto del error)", fShell: "Tu terminal", shSh: "macOS / Linux / Git Bash", shPs: "Windows PowerShell",
     fJob: "Nombre del job de Glue", fRegion: "Región (opcional)", fProfile: "Perfil de AWS (opcional)", fFactory: "Nombre del Data Factory",
     fGroup: "Grupo de recursos", fWindow: "¿Cuánto tiempo atrás?", fJobId: "ID del job de Dataflow", fRunId: "ID de la ejecución fallida (opcional, para el error exacto)",
     w1: "Últimas 24 horas", w7: "Últimos 7 días", w30: "Últimos 30 días",
@@ -95,9 +106,9 @@ const I18N = {
     paste: "Pegar texto en su lugar", demo: "¿Sin archivo? Prueba una demo", diagnose: "Diagnosticar",
     privacy: "Privado por diseño: todo se queda en este equipo.", release: "Suelta para analizar",
     note: {
-      aws: "Cambia YOUR_JOB_NAME por el nombre de tu job de Glue. Necesita la AWS CLI con sesión iniciada.",
-      azure: "Cambia las palabras YOUR_ por tus valores. Si rechaza una opción, revisa `az datafactory pipeline-run query-by-factory --help`.",
-      gcp: "Consejo: el job exportado debe incluir el texto del error en sus mensajes; si no, la respuesta puede ser «no reconocido».",
+      aws: "Necesita la AWS CLI con sesión iniciada. Deja región y perfil vacíos para usar tus valores por defecto. Muestra tus 50 ejecuciones más recientes.",
+      azure: "Necesita la Azure CLI con sesión iniciada (az login). Lista primero las ejecuciones fallidas; pega arriba un ID de ejecución para obtener su error exacto.",
+      gcp: "Necesita la gcloud CLI con sesión iniciada. Sin ID de proyecto obtienes solo el estado del job; añade tu ID de proyecto para traer también los mensajes de error (están en una API de Dataflow aparte).",
     },
     working: "Leyendo tu archivo…", bad: "No pude leer ese archivo. ¿Es el .json que creaste en el paso 2?",
     none: "No hay ejecuciones fallidas", noneSub: "Todo en este archivo terminó bien. ¡Buenas noticias!",
@@ -177,7 +188,7 @@ function fieldState(f, v) {
 function renderFields() {
   const box = $("#fields"); box.replaceChildren();
   BUILDERS[cloud].fields.forEach((f) => {
-    const wrap = el("div", "field" + (f.id === "runId" ? " wide" : "")), lab = el("label", "", t()[f.label] + (f.req ? " *" : "")); lab.htmlFor = "f-" + f.id;
+    const wrap = el("div", "field" + (f.id === "runId" || f.wide ? " wide" : "")), lab = el("label", "", t()[f.label] + (f.req ? " *" : "")); lab.htmlFor = "f-" + f.id;
     let input;
     if (f.select) {
       input = document.createElement("select");
