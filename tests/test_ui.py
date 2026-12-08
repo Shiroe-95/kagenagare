@@ -127,19 +127,31 @@ def test_every_rule_sentence_has_a_spanish_translation():
     from kagenagare.i18n import ES
 
     sentences = {s for r in RULES for s in (*r.causes, *r.actions)}
-    sentences |= {"Error text did not match any built-in rule.",
-                  "Inspect full logs for the run id; consider running with --llm."}
+    sentences |= {
+        "Error text did not match any built-in rule.",
+        "Inspect full logs for the run id; consider running with --llm.",
+    }
     missing = sorted(s for s in sentences if s not in ES)
     assert not missing, f"add Spanish translations in kagenagare/i18n.py for: {missing}"
 
 
 def test_api_translates_when_lang_es(srv):
     data = json.loads((FX / "aws_glue_failed.json").read_text(encoding="utf-8"))
-    r, body = req(srv, "POST", "/api/diagnose?lang=es", json.dumps(data).encode(),
-                  {"Content-Type": "application/json"})
+    r, body = req(
+        srv,
+        "POST",
+        "/api/diagnose?lang=es",
+        json.dumps(data).encode(),
+        {"Content-Type": "application/json"},
+    )
     out = json.loads(body)
     assert r.status == 200
     assert out[0]["suggested_actions"][0].startswith("Identifica")
-    r, body = req(srv, "POST", "/api/diagnose", json.dumps(data).encode(),
-                  {"Content-Type": "application/json"})
+    r, body = req(
+        srv,
+        "POST",
+        "/api/diagnose",
+        json.dumps(data).encode(),
+        {"Content-Type": "application/json"},
+    )
     assert json.loads(body)[0]["suggested_actions"][0].startswith("Identify")

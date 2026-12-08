@@ -26,8 +26,6 @@ def detect_cloud(data: object) -> Cloud | None:
 def normalize(data: object, cloud: Cloud | None = None) -> list[FailureEvent]:
     cloud = cloud or detect_cloud(data)
     if cloud is None:
-        raise ValueError(
-            "Could not detect the cloud from the input; pass --cloud aws|azure|gcp."
-        )
+        raise ValueError("Could not detect the cloud from the input; pass --cloud aws|azure|gcp.")
     mod = {Cloud.AWS: aws_glue, Cloud.AZURE: azure_adf, Cloud.GCP: gcp_dataflow}[cloud]
     return mod.parse(data)

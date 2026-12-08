@@ -18,16 +18,19 @@ def load(name):
 
 
 # ---- redaction -------------------------------------------------------------
-@pytest.mark.parametrize("secret", [
-    "AKIAABCDEFGHIJKLMNOP",
-    "ops@example.com",
-    "10.20.30.40",
-    "AccountKey=abc123SECRETvalue==",
-    "https://x.blob.core.windows.net/c?sv=2024&sig=SUPERSECRET%3D&se=2026",
-    "Bearer abcdefghijklmnop12345",
-    "ghp_" + "a" * 36,
-    "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTYifQ.abcdefghijklmnop",
-])
+@pytest.mark.parametrize(
+    "secret",
+    [
+        "AKIAABCDEFGHIJKLMNOP",
+        "ops@example.com",
+        "10.20.30.40",
+        "AccountKey=abc123SECRETvalue==",
+        "https://x.blob.core.windows.net/c?sv=2024&sig=SUPERSECRET%3D&se=2026",
+        "Bearer abcdefghijklmnop12345",
+        "ghp_" + "a" * 36,
+        "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTYifQ.abcdefghijklmnop",
+    ],
+)
 def test_redact_removes_secret(secret):
     assert secret not in redact(f"failed with {secret} here")
 
@@ -74,8 +77,9 @@ def test_classification_per_cloud():
 
 
 def test_unknown_error_is_low_confidence():
-    e = normalize({"JobRun": {"Id": "x", "JobName": "j", "JobRunState": "FAILED",
-                              "ErrorMessage": "zzz qqq"}})[0]
+    e = normalize(
+        {"JobRun": {"Id": "x", "JobName": "j", "JobRunState": "FAILED", "ErrorMessage": "zzz qqq"}}
+    )[0]
     d = diagnose(e)
     assert d.category == Category.UNKNOWN and d.confidence < 0.5
 
