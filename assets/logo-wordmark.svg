@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 128" role="img" aria-labelledby="t">
+  <title id="t">Kagenagare 影流</title>
+  <defs>
+    <linearGradient id="bg" x1="12" y1="8" x2="116" y2="124" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7C5CFF"/><stop offset="0.55" stop-color="#3D7BFF"/><stop offset="1" stop-color="#14C8E8"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="64" y1="0" x2="64" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="4" y="4" width="120" height="120" rx="32"/></clipPath>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="32" fill="url(#bg)"/>
+  <g clip-path="url(#tile)">
+    <ellipse cx="64" cy="-6" rx="86" ry="62" fill="url(#gloss)"/>
+    <path d="M22 80 C40 44 58 44 66 68 S92 98 108 58" fill="none" stroke="#0B1030" stroke-opacity=".28" stroke-linecap="round" stroke-width="13" transform="translate(5 7)"/>
+    <g fill="none" stroke="#fff" stroke-linecap="round">
+      <path d="M22 80 C40 44 58 44 66 68 S92 98 108 58" stroke-width="13"/>
+      <path d="M22 58 C36 34 52 34 60 50 S82 72 108 36" stroke-width="7" stroke-opacity=".62"/>
+      <path d="M26 98 C42 76 56 78 64 88 S88 108 106 84" stroke-width="5" stroke-opacity=".38"/>
+    </g>
+    <circle cx="108" cy="58" r="7.5" fill="#fff"/><circle cx="108" cy="58" r="3.2" fill="#3D7BFF"/>
+  </g>
+  <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="31.25" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5"/>
+  <text x="152" y="70" font-family="'Segoe UI Variable','Segoe UI',-apple-system,'SF Pro Display',Roboto,Arial,sans-serif" font-size="58" font-weight="700" letter-spacing="-1.5" fill="#14151c">Kagenagare</text>
+  <text x="155" y="104" font-family="'Yu Gothic','Hiragino Sans','Noto Sans JP','Microsoft YaHei',sans-serif" font-size="26" font-weight="500" letter-spacing="6" fill="#5b6075">影流 · shadow flow</text>
+</svg>

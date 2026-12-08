@@ -12,9 +12,11 @@ import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
+from urllib.parse import parse_qs, urlsplit
 
 from ..classify import diagnose
 from ..connectors import normalize
+from ..i18n import translate_diagnosis
 from ..report import to_json
 
 MAX_BODY = 5 * 1024 * 1024
@@ -24,6 +26,7 @@ _STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/logo.svg": ("logo.svg", "image/svg+xml"),
     "/examples/aws.json": ("examples/aws.json", "application/json"),
     "/examples/azure.json": ("examples/azure.json", "application/json"),
     "/examples/gcp.json": ("examples/gcp.json", "application/json"),
@@ -93,8 +96,10 @@ class Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length)
         if not (self._host_ok() and self._origin_ok()):
             return self._json(403, {"error": "forbidden"})
-        if self.path != "/api/diagnose":
+        url = urlsplit(self.path)
+        if url.path != "/api/diagnose":
             return self._json(404, {"error": "not found"})
+        lang = parse_qs(url.query).get("lang", ["en"])[0]
         if "application/json" not in self.headers.get("Content-Type", ""):
             return self._json(415, {"error": "send application/json"})
         try:
@@ -115,6 +120,10 @@ class Handler(BaseHTTPRequestHandler):
                 },
             )
         body = to_json([diagnose(e) for e in events])  # redacted
+        if lang == "es":
+            body = json.dumps(
+                [translate_diagnosis(d, lang) for d in json.loads(body)], ensure_ascii=False
+            )
         self._send(200, body.encode(), "application/json")
 
 
