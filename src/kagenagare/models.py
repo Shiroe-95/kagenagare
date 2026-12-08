@@ -56,6 +56,8 @@ class Diagnosis:
     evidence: list[str] = field(default_factory=list)
     source: str = "rules"  # "rules" or "rules+llm"
     ai_analysis: str = ""
+    explanation: str = ""  # plain-language meaning of the category
+    references: list[dict[str, str]] = field(default_factory=list)  # official docs
 
     def to_dict(self) -> dict:
         return {
@@ -68,4 +70,6 @@ class Diagnosis:
             "evidence": self.evidence,
             "source": self.source,
             "ai_analysis": self.ai_analysis,
+            "explanation": self.explanation,
+            "references": self.references,
         }

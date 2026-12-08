@@ -6,6 +6,11 @@ rule sentence has a translation, so adding a rule without translating it fails C
 
 from __future__ import annotations
 
+from dataclasses import replace
+
+from .guidance import explain
+from .models import Category, Diagnosis
+
 ES: dict[str, str] = {
     # permission_denied
     "The run identity lacks permission on a resource it touches (bucket, table, key, secret).": "La identidad que ejecutó el trabajo no tiene permiso sobre un recurso que usa "
@@ -69,10 +74,29 @@ ES: dict[str, str] = {
 
 
 def translate_diagnosis(d: dict, lang: str) -> dict:
-    """Return ``d`` with causes/actions translated for ``lang`` (unknown text stays as is)."""
+    """Return ``d`` with causes/actions/explanation translated for ``lang`` (unknown text stays)."""
     if lang != "es":
         return d
     d = dict(d)
     for key in ("likely_causes", "suggested_actions"):
         d[key] = [ES.get(s, s) for s in d.get(key, [])]
+    try:
+        d["explanation"] = explain(Category(d.get("category", "")), "es")
+    except ValueError:
+        pass
     return d
+
+
+def localize(diagnoses: list[Diagnosis], lang: str) -> list[Diagnosis]:
+    """Copies of ``diagnoses`` with their explanatory text in ``lang`` (English is a no-op)."""
+    if lang != "es":
+        return diagnoses
+    return [
+        replace(
+            d,
+            likely_causes=[ES.get(s, s) for s in d.likely_causes],
+            suggested_actions=[ES.get(s, s) for s in d.suggested_actions],
+            explanation=explain(d.category, "es"),
+        )
+        for d in diagnoses
+    ]

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from .guidance import explain, references
 from .models import Category, Diagnosis, FailureEvent
 from .redact import redact
 
@@ -174,6 +175,13 @@ def _match(blob: str) -> tuple[dict[Category, float], dict[Category, Rule], dict
 
 
 def diagnose(event: FailureEvent) -> Diagnosis:
+    d = _diagnose(event)
+    d.explanation = explain(d.category)
+    d.references = references(d.category, event.cloud)
+    return d
+
+
+def _diagnose(event: FailureEvent) -> Diagnosis:
     """Classify a normalized failure with rules. Always safe/offline."""
     scores, best, evidence = _match(f"{event.error_code} {event.message}")
     if not scores:

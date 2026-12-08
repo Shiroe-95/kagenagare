@@ -16,8 +16,8 @@ from urllib.parse import parse_qs, urlsplit
 
 from ..classify import diagnose
 from ..connectors import normalize
-from ..i18n import translate_diagnosis
-from ..report import to_json
+from ..i18n import localize, translate_diagnosis
+from ..report import FORMATS, to_json
 
 MAX_BODY = 5 * 1024 * 1024
 HOST = "127.0.0.1"
@@ -97,9 +97,12 @@ class Handler(BaseHTTPRequestHandler):
         if not (self._host_ok() and self._origin_ok()):
             return self._json(403, {"error": "forbidden"})
         url = urlsplit(self.path)
-        if url.path != "/api/diagnose":
+        if url.path not in ("/api/diagnose", "/api/report"):
             return self._json(404, {"error": "not found"})
-        lang = parse_qs(url.query).get("lang", ["en"])[0]
+        query = parse_qs(url.query)
+        lang = query.get("lang", ["en"])[0]
+        if lang not in ("en", "es"):
+            lang = "en"
         if "application/json" not in self.headers.get("Content-Type", ""):
             return self._json(415, {"error": "send application/json"})
         try:
@@ -119,12 +122,26 @@ class Handler(BaseHTTPRequestHandler):
                     )
                 },
             )
+        if url.path == "/api/report":
+            fmt = query.get("format", ["html"])[0]
+            if fmt not in _REPORT_TYPES:
+                return self._json(400, {"error": "unknown format"})
+            text = FORMATS[fmt](localize([diagnose(e) for e in events], lang), lang)
+            return self._send(200, text.encode("utf-8"), _REPORT_TYPES[fmt])
         body = to_json([diagnose(e) for e in events])  # redacted
         if lang == "es":
             body = json.dumps(
                 [translate_diagnosis(d, lang) for d in json.loads(body)], ensure_ascii=False
             )
         self._send(200, body.encode(), "application/json")
+
+
+_REPORT_TYPES = {
+    "html": "text/html; charset=utf-8",
+    "markdown": "text/markdown; charset=utf-8",
+    "json": "application/json",
+    "junit": "application/xml; charset=utf-8",
+}
 
 
 class _Server(ThreadingHTTPServer):

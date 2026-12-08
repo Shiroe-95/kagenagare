@@ -155,3 +155,16 @@ def test_api_translates_when_lang_es(srv):
         {"Content-Type": "application/json"},
     )
     assert json.loads(body)[0]["suggested_actions"][0].startswith("Identify")
+
+
+def test_report_endpoint_serves_downloads_and_rejects_unknown_format(srv):
+    data = json.loads((FX / "aws_glue_failed.json").read_text(encoding="utf-8"))
+    body = json.dumps(data).encode()
+    hdr = {"Content-Type": "application/json"}
+    r, out = req(srv, "POST", "/api/report?format=html&lang=es", body, hdr)
+    assert r.status == 200 and "text/html" in r.getheader("Content-Type")
+    assert b"En palabras sencillas" in out and b"<script" not in out.lower()
+    r, out = req(srv, "POST", "/api/report?format=junit", body, hdr)
+    assert r.status == 200 and b"<testsuites" in out
+    r, _ = req(srv, "POST", "/api/report?format=exe", body, hdr)
+    assert r.status == 400
