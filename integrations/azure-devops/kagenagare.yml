@@ -1,0 +1,70 @@
+# Azure Pipelines step template: diagnose failed runs from a JSON file and publish the report.
+#
+# Use from your pipeline (after a step that writes runs.json with the cloud CLI):
+#
+#   steps:
+#     - template: integrations/azure-devops/kagenagare.yml@kagenagare
+#       parameters:
+#         file: runs.json
+#
+# with a repository resource:
+#   resources:
+#     repositories:
+#       - repository: kagenagare
+#         type: github
+#         name: Shiroe-95/kagenagare
+#         endpoint: <your GitHub service connection>
+#
+# Not yet run on a live Azure DevOps organisation: test it on a non-production pipeline first.
+parameters:
+  - name: file
+    type: string
+  - name: lang
+    type: string
+    default: en
+  - name: failOnFindings
+    type: boolean
+    default: false
+
+steps:
+  - task: UsePythonVersion@0
+    displayName: Kagenagare - Python
+    inputs:
+      versionSpec: "3.12"
+
+  - bash: |
+      set -u
+      python -m pip install --quiet "git+https://github.com/Shiroe-95/kagenagare"
+      out="$(Build.ArtifactStagingDirectory)/kagenagare"
+      mkdir -p "$out"
+      set +e
+      kagenagare diagnose "${FILE}" --format html     --lang "${LANG_}" > "$out/report.html"; rc=$?
+      kagenagare diagnose "${FILE}" --format markdown --lang "${LANG_}" > "$out/report.md"
+      kagenagare diagnose "${FILE}" --format junit    --lang "${LANG_}" > "$out/junit.xml"
+      set -e
+      if [ "$rc" -eq 2 ]; then echo "##vso[task.logissue type=error]Kagenagare could not read ${FILE}"; exit 2; fi
+      echo "##vso[task.uploadsummary]$out/report.md"
+      if [ "$rc" -eq 1 ]; then
+        echo "##vso[task.logissue type=warning]Failed pipeline runs found"
+        if [ "${FAIL}" = "True" ] || [ "${FAIL}" = "true" ]; then exit 1; fi
+      fi
+    displayName: Kagenagare - diagnose
+    env:
+      FILE: ${{ parameters.file }}
+      LANG_: ${{ parameters.lang }}
+      FAIL: ${{ parameters.failOnFindings }}
+
+  - task: PublishTestResults@2
+    displayName: Kagenagare - publish results
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: $(Build.ArtifactStagingDirectory)/kagenagare/junit.xml
+      testRunTitle: Kagenagare failed pipeline runs
+
+  - task: PublishPipelineArtifact@1
+    displayName: Kagenagare - publish report
+    condition: succeededOrFailed()
+    inputs:
+      targetPath: $(Build.ArtifactStagingDirectory)/kagenagare
+      artifact: kagenagare-report

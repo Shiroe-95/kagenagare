@@ -1,0 +1,49 @@
+name: Action smoke test
+
+on:
+  push:
+    branches: [main]
+    paths: [action.yml, ".github/workflows/action-smoke.yml", "src/**"]
+  pull_request:
+    paths: [action.yml, ".github/workflows/action-smoke.yml", "src/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - id: diag
+        uses: ./
+        with:
+          file: tests/fixtures/azure_adf_failed.json
+          report-path: report.html
+          lang: es
+
+      - name: Check outputs
+        env:
+          RC: ${{ steps.diag.outputs.exit-code }}
+        run: |
+          test "$RC" = "1"
+          grep -q "En palabras sencillas" report.html
+          grep -q "learn.microsoft.com" report.html
+          test -s "$GITHUB_STEP_SUMMARY"
+
+      - name: Failing on findings really fails
+        id: strict
+        continue-on-error: true
+        uses: ./
+        with:
+          file: tests/fixtures/aws_glue_failed.json
+          report-path: strict.html
+          fail-on-findings: "true"
+
+      - name: Assert it failed
+        env:
+          OUTCOME: ${{ steps.strict.outcome }}
+        run: test "$OUTCOME" = "failure"

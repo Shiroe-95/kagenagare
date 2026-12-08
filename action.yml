@@ -1,0 +1,61 @@
+name: Kagenagare diagnose
+description: Diagnose failed AWS Glue, Azure Data Factory or GCP Dataflow runs from a JSON file and publish a readable report.
+author: Wilson Vargas Martínez
+branding:
+  icon: activity
+  color: blue
+
+inputs:
+  file:
+    description: JSON file produced by the cloud CLI (aws glue get-job-runs, az datafactory pipeline-run query-by-factory, ...).
+    required: true
+  lang:
+    description: Language of the explanations (en or es).
+    default: en
+  report-format:
+    description: Format of the report file (html, markdown, json, junit, text).
+    default: html
+  report-path:
+    description: Where to write the report file.
+    default: kagenagare-report.html
+  fail-on-findings:
+    description: Fail the step when failed runs are found (true or false). Unreadable input always fails.
+    default: "false"
+
+outputs:
+  exit-code:
+    description: "0 no failed runs, 1 failed runs found, 2 bad input."
+    value: ${{ steps.run.outputs.exit-code }}
+  report-path:
+    description: Path of the report file.
+    value: ${{ inputs.report-path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install Kagenagare
+      shell: bash
+      run: python3 -m pip install --quiet "$GITHUB_ACTION_PATH"
+    - name: Diagnose
+      id: run
+      shell: bash
+      env:
+        K_FILE: ${{ inputs.file }}
+        K_LANG: ${{ inputs.lang }}
+        K_FORMAT: ${{ inputs.report-format }}
+        K_PATH: ${{ inputs.report-path }}
+        K_FAIL: ${{ inputs.fail-on-findings }}
+      run: |
+        set +e
+        kagenagare diagnose "$K_FILE" --format "$K_FORMAT" --lang "$K_LANG" > "$K_PATH"
+        rc=$?
+        if [ "$rc" -le 1 ]; then
+          kagenagare diagnose "$K_FILE" --format markdown --lang "$K_LANG" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        set -e
+        echo "exit-code=$rc" >> "$GITHUB_OUTPUT"
+        if [ "$rc" -eq 2 ]; then echo "::error::Kagenagare could not read the input file"; exit 2; fi
+        if [ "$rc" -eq 1 ]; then
+          echo "::warning::Kagenagare found failed pipeline runs (see the job summary)"
+          if [ "$K_FAIL" = "true" ]; then exit 1; fi
+        fi
