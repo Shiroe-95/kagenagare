@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Kagenagare 影流</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+  <main class="shell">
+    <header class="glass bar">
+      <div class="brand">
+        <span class="kanji" aria-hidden="true">影流</span>
+        <div>
+          <h1>Kagenagare</h1>
+          <p data-i18n="tagline">Find out why your data pipeline failed.</p>
+        </div>
+      </div>
+      <div class="controls">
+        <label class="ctl">
+          <span data-i18n="transparency">Transparency</span>
+          <input id="glass" type="range" min="0" max="100" value="55"
+                 aria-label="Glass transparency">
+        </label>
+        <div class="seg" role="group" aria-label="Theme">
+          <button type="button" data-theme="auto" aria-pressed="true" data-i18n="auto">Auto</button>
+          <button type="button" data-theme="light" aria-pressed="false" data-i18n="light">Light</button>
+          <button type="button" data-theme="dark" aria-pressed="false" data-i18n="dark">Dark</button>
+        </div>
+        <div class="seg" role="group" aria-label="Language">
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-lang="es" aria-pressed="false">ES</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="glass drop" id="drop" aria-labelledby="drop-title">
+      <h2 id="drop-title" data-i18n="dropTitle">Drop your cloud JSON here</h2>
+      <p class="muted" data-i18n="dropHelp">
+        The output of <code>aws glue get-job-runs</code>, <code>az datafactory pipeline-run query-by-factory</code>
+        or <code>gcloud dataflow jobs describe</code>.</p>
+      <div class="actions">
+        <button class="btn primary" id="choose" type="button" data-i18n="choose">Choose a file</button>
+        <button class="btn" id="paste-toggle" type="button" aria-expanded="false"
+                aria-controls="paste-box" data-i18n="paste">Paste text</button>
+        <span class="muted sep" data-i18n="orTry">or try an example:</span>
+        <button class="btn ghost" data-example="aws" type="button">AWS Glue</button>
+        <button class="btn ghost" data-example="azure" type="button">Azure Data Factory</button>
+        <button class="btn ghost" data-example="gcp" type="button">GCP Dataflow</button>
+      </div>
+      <div id="paste-box" hidden>
+        <textarea id="paste" rows="7" spellcheck="false"
+                  aria-label="Paste JSON" placeholder="{ ... }"></textarea>
+        <button class="btn primary" id="run-paste" type="button" data-i18n="diagnose">Diagnose</button>
+      </div>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+      <p class="privacy" data-i18n="privacy">
+        <span aria-hidden="true">🔒</span> Everything stays on this computer. Nothing is sent anywhere.</p>
+    </section>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <section id="results" aria-label="Results"></section>
+
+    <footer class="muted foot">
+      Apache-2.0 · Wilson Vargas Martínez ·
+      <a href="https://github.com/Shiroe-95/kagenagare" rel="noopener noreferrer">GitHub</a>
+    </footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
