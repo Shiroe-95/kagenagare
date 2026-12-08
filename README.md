@@ -147,7 +147,7 @@ credentials and pass the JSON output in. These are the shapes the connectors und
 ### AWS Glue
 
 ```bash
-aws glue get-job-runs --job-name <job> > glue.json
+aws glue get-job-runs --job-name <job> --max-items 50 > glue.json
 ```
 
 Both `get-job-runs` (a `JobRuns` list) and `get-job-run` (a single `JobRun` object) are
@@ -157,9 +157,11 @@ comes from `ErrorMessage`.
 ### Azure Data Factory
 
 ```bash
-az datafactory pipeline-run query-by-factory \
-  --resource-group <rg> --factory-name <factory> \
-  --last-updated-after <ISO-8601 time> --last-updated-before <ISO-8601 time> > adf.json
+# failed pipeline runs in a time window
+az datafactory pipeline-run query-by-factory   --resource-group <rg> --factory-name <factory>   --last-updated-after <ISO-8601 time> --last-updated-before <ISO-8601 time>   --filters operand=Status operator=Equals values=Failed > adf.json
+
+# the exact error of one failed run (activity level)
+az datafactory activity-run query-by-pipeline-run   --resource-group <rg> --factory-name <factory> --run-id <run-id>   --last-updated-after <ISO-8601 time> --last-updated-before <ISO-8601 time> > adf.json
 ```
 
 This needs the `datafactory` extension for the Azure CLI. Flag names can differ between
