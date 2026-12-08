@@ -16,10 +16,23 @@ from .report import FORMATS
 
 
 def _read(path: str) -> str:
+    """Read UTF-8 text (BOM tolerated); undecodable bytes are replaced, never fatal."""
     if path == "-":
-        return sys.stdin.read()
-    with open(path, encoding="utf-8-sig") as fh:
+        buf = getattr(sys.stdin, "buffer", None)
+        if buf is not None:
+            return buf.read().decode("utf-8-sig", errors="replace")
+        return sys.stdin.read().removeprefix("﻿")
+    with open(path, encoding="utf-8-sig", errors="replace") as fh:
         return fh.read()
+
+
+def _write(text: str) -> None:
+    """Print ``text``; on a console that cannot encode it, escape instead of crashing."""
+    try:
+        sys.stdout.write(text)
+    except UnicodeEncodeError:
+        enc = getattr(sys.stdout, "encoding", None) or "ascii"
+        sys.stdout.write(text.encode(enc, "backslashreplace").decode(enc))
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -47,13 +60,21 @@ def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
 
     if args.cmd == "redact":
-        sys.stdout.write(redact(_read(args.file)))
+        try:
+            raw = _read(args.file)
+        except OSError as exc:
+            print(f"error: cannot read input: {exc}", file=sys.stderr)
+            return 2
+        _write(redact(raw))
         return 0
 
     try:
         data = json.loads(_read(args.file))
     except (OSError, json.JSONDecodeError) as exc:
         print(f"error: cannot read JSON input: {exc}", file=sys.stderr)
+        return 2
+    except RecursionError:
+        print("error: cannot read JSON input: nesting too deep", file=sys.stderr)
         return 2
     try:
         events = normalize(data, Cloud(args.cloud) if args.cloud else None)
@@ -69,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
                 dx.source = "rules+llm"
             except LLMError as exc:
                 print(f"warning: {exc}", file=sys.stderr)
-    print(FORMATS[args.format](diagnoses))
+    _write(FORMATS[args.format](diagnoses) + "\n")
     return 1 if diagnoses else 0  # non-zero when failures were found (CI-friendly)
 
 
