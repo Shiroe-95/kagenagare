@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ..models import Cloud, FailureEvent
+from ._util import text
 
 _FAILED = {"failed", "cancelled", "canceling", "timedout"}
 
@@ -27,7 +28,7 @@ def matches(data: object) -> bool:
 def parse(data: object) -> list[FailureEvent]:
     events = []
     for r in _items(data):
-        status = str(r.get("status", ""))
+        status = text(r.get("status"))
         if status.lower() not in _FAILED:
             continue
         raw_err = r.get("error")
@@ -36,12 +37,12 @@ def parse(data: object) -> list[FailureEvent]:
         events.append(FailureEvent(
             cloud=Cloud.AZURE,
             service="data-factory",
-            pipeline=str(r.get("pipelineName", "unknown")),
-            run_id=str(r.get("activityRunId" if is_activity else "runId", r.get("runId", ""))),
+            pipeline=text(r.get("pipelineName"), "unknown"),
+            run_id=text(r.get("activityRunId") if is_activity else r.get("runId")),
             status=status,
-            message=str(err.get("message") or r.get("message") or ""),
-            error_code=str(err.get("errorCode") or ""),
-            started_at=str(r.get("activityRunStart") or r.get("runStart") or ""),
-            activity=str(r.get("activityName", "")),
+            message=text(err.get("message") or r.get("message")),
+            error_code=text(err.get("errorCode")),
+            started_at=text(r.get("activityRunStart") or r.get("runStart")),
+            activity=text(r.get("activityName")),
         ))
     return events
