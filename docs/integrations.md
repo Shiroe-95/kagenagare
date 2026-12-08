@@ -8,7 +8,7 @@ Kagenagare is a plain command-line tool that reads JSON from a file or stdin and
 | `1` | Failed runs found and diagnosed | Publish the report; fail or warn, your choice |
 | `2` | Bad input (unreadable file, invalid JSON, cloud not detected) | Fail the step: the check itself is broken |
 
-> **Status of these examples.** The Kagenagare side (commands, exit codes, reports) was run locally and the GitHub Action is tested on a real GitHub runner. The inline Azure DevOps and GitHub YAML below, and the Azure template, were written from the vendors' documentation and **have not been run on a live Azure DevOps organisation**. Treat it as a starting point and test it on a non-production pipeline first.
+> Status of these examples. The Kagenagare side (commands, exit codes, reports) was run locally and the GitHub Action is tested on a real GitHub runner. The inline Azure DevOps and GitHub YAML below, and the Azure template, were written from the vendors' documentation and have not been run on a live Azure DevOps organisation. Treat it as a starting point and test it on a non-production pipeline first.
 
 ## Azure DevOps Pipelines (scheduled check of Data Factory)
 
@@ -58,9 +58,9 @@ steps:
 
 Notes:
 
-- Give the service connection the **least access that can read pipeline runs** (for example the built-in *Reader* role on the factory). Confirm in your tenant; role needs can differ.
+- Give the service connection the least access that can read pipeline runs (for example the built-in *Reader* role on the factory). Confirm in your tenant; role needs can differ.
 - The report is already redacted (keys, tokens, emails, IPs, account IDs are masked), which makes it safer to attach to a run. It is best-effort pattern matching: review before sharing outside your organisation.
-- To make the run **fail** when failures are found, replace the warning line with `exit 1`.
+- To make the run fail when failures are found, replace the warning line with `exit 1`.
 
 ## GitHub Actions
 
@@ -106,7 +106,7 @@ Action versions change; pin them to the current release (ideally by commit SHA) 
 
 ## Ready-made pieces in this repository
 
-**GitHub Action** (`action.yml` at the repository root). It installs Kagenagare, writes the report file and adds a Markdown summary to the job:
+GitHub Action (`action.yml` at the repository root). It installs Kagenagare, writes the report file and adds a Markdown summary to the job:
 
 ```yaml
 - uses: Shiroe-95/kagenagare@main     # pin a release tag or commit SHA once releases exist
@@ -119,7 +119,7 @@ Action versions change; pin them to the current release (ideally by commit SHA) 
 
 Outputs: `exit-code` (0/1/2) and `report-path`. This action runs in the repository's own CI (`.github/workflows/action-smoke.yml`) on every change, so it is tested on a real GitHub runner.
 
-**Azure Pipelines step template** (`integrations/azure-devops/kagenagare.yml`). It installs Kagenagare, publishes the HTML report as a pipeline artifact, shows the Markdown report on the run summary page and sends the JUnit file to the **Tests** tab:
+Azure Pipelines step template (`integrations/azure-devops/kagenagare.yml`). It installs Kagenagare, publishes the HTML report as a pipeline artifact, shows the Markdown report on the run summary page and sends the JUnit file to the Tests tab:
 
 ```yaml
 resources:
@@ -136,7 +136,7 @@ steps:
       file: runs.json
 ```
 
-The template has **not** been run on a live Azure DevOps organisation (there is no free way to do that in this repository's CI). Test it on a non-production pipeline first.
+The template has not been run on a live Azure DevOps organisation (there is no free way to do that in this repository's CI). Test it on a non-production pipeline first.
 
 ## Other tools
 

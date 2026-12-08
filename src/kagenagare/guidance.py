@@ -14,7 +14,7 @@ PLAIN: dict[Category, tuple[str, str]] = {
         (
             "The job could start, but the account it runs as is not allowed to use something it "
             "needs, such as a storage bucket, a table or a secret. Your data is not damaged: the "
-            "door is simply locked for this account."
+            "door is just locked for this account."
         ),
         (
             "El trabajo pudo arrancar, pero la cuenta con la que corre no tiene permiso para usar "

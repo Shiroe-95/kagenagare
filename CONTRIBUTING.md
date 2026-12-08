@@ -6,19 +6,19 @@ Thanks for your interest. Bug reports, new classifier rules, better redaction pa
 connectors and documentation fixes are all welcome.
 
 By participating you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md). For security
-problems (including redaction bypasses) do **not** open a public issue; follow
+problems (including redaction bypasses) do not open a public issue; follow
 [SECURITY.md](SECURITY.md) instead.
 
 ## Ground rules
 
-- **Zero runtime dependencies.** The package uses only the Python standard library.
+- Zero runtime dependencies. The package uses only the Python standard library.
   Development tools (pytest, ruff) live in the `dev` dependency group.
-- **Read-only.** Kagenagare never calls a cloud API. Connectors are pure functions over JSON
+- Read-only. Kagenagare never calls a cloud API. Connectors are pure functions over JSON
   that the user already fetched.
-- **Offline first.** Nothing may reach the network unless the user passed `--llm`.
-- **Redact before output.** Any new text that is printed or sent to the LLM must pass through
+- Offline first. Nothing may reach the network unless the user passed `--llm`.
+- Redact before output. Any new text that is printed or sent to the LLM must pass through
   `kagenagare.redact.redact`.
-- **No real data in fixtures.** Use synthetic names, IDs and fake secrets only.
+- No real data in fixtures. Use synthetic names, IDs and fake secrets only.
 
 ## Development setup
 
@@ -67,7 +67,7 @@ Steps:
 1. Extend an existing rule's regex, or add a new `_r(...)` entry if the causes and actions
    differ. Keep patterns specific; a broad pattern can steal matches from other categories.
 2. Add a test in `tests/test_kagenagare.py` with a realistic (synthetic) error message that
-   asserts the expected category. If you can, also add a negative case that must **not**
+   asserts the expected category. If you can, also add a negative case that must not
    match.
 3. If you add a new `Category`, update the categories table in `README.md`.
 
@@ -78,7 +78,7 @@ A connector turns one service's CLI/API JSON into `FailureEvent` objects. Look a
 
 - `matches(data: object) -> bool`: returns `True` only if the JSON clearly has this
   service's shape. Be strict, because detection is tried in order (AWS, Azure, GCP).
-- `parse(data: object) -> list[FailureEvent]`: returns one event per **failed** run and skips
+- `parse(data: object) -> list[FailureEvent]`: returns one event per failed run and skips
   successful ones. It must not raise on missing optional fields.
 
 Then:
@@ -113,7 +113,7 @@ test(connectors): cover ADF activity runs
 Common types: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `chore`, `ci`. Mark breaking
 changes with `!` (for example `feat!:`) and explain them in the body.
 
-A DCO-style `Signed-off-by` line is **not** required.
+A DCO-style `Signed-off-by` line is not required.
 
 ## Pull requests
 

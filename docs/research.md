@@ -2,7 +2,7 @@
 
 [English](research.md) · [Español](investigacion.md)
 
-Every command, status list and privacy decision in Kagenagare maps to a public source. This page lists them, says how each was checked, and is honest about what was **not** verified. Checked on 2026-12-08.
+Where each command, status list and privacy decision comes from, how I checked it, and what I could not check. Last reviewed 2026-12-08.
 
 ## 1. Where the failure data comes from
 
@@ -13,11 +13,11 @@ Every command, status list and privacy decision in Kagenagare maps to a public s
 | Azure Data Factory pipeline runs, filtered to `Failed` | `query-by-factory` takes `--last-updated-after/before` and `--filters operand=Status operator=Equals values=Failed`. | [az datafactory pipeline-run](https://learn.microsoft.com/en-us/cli/azure/datafactory/pipeline-run), [REST: query by factory](https://learn.microsoft.com/en-us/rest/api/datafactory/pipeline-runs/query-by-factory) | Checked against the real Azure CLI 2.94.1 with the `datafactory` extension: `--help` lists these options and the full command is accepted by the argument parser (it then stops at "Please run 'az login'"). Never run against a real factory. |
 | ADF activity-level error text | `activity-run query-by-pipeline-run --run-id` returns activity runs with `error.errorCode` and `error.message`. | [az datafactory activity-run](https://learn.microsoft.com/en-us/cli/azure/datafactory/activity-run), [Monitor programmatically](https://learn.microsoft.com/en-us/azure/data-factory/monitor-programmatically) | Documentation only. |
 | GCP Dataflow job state | `gcloud dataflow jobs describe JOB --region R --format=json` returns the job (`currentState`, ...). | [gcloud reference](https://docs.cloud.google.com/sdk/gcloud/reference/dataflow/jobs/describe), [Job / JobState](https://cloud.google.com/dataflow/docs/reference/rest/v1b3/projects.jobs) | Checked against the real Google Cloud CLI 595.0.0: `describe JOB_ID --region --full` exist and the command is accepted (it then stops for lack of a project). Never run against a real job. |
-| GCP Dataflow error text | Messages are not part of the job description. They come from the REST `jobs.messages.list` method as `jobMessages[]` with `messageText` and `messageImportance` (`JOB_MESSAGE_ERROR`, ...). | [jobs.messages.list](https://cloud.google.com/dataflow/docs/reference/rest/v1b3/projects.locations.jobs.messages/list) | The same `gcloud` has no `dataflow logs` command, which is why the REST method is used. Documentation and unit tests with that shape; **never run against a real job**. |
+| GCP Dataflow error text | Messages are not part of the job description. They come from the REST `jobs.messages.list` method as `jobMessages[]` with `messageText` and `messageImportance` (`JOB_MESSAGE_ERROR`, ...). | [jobs.messages.list](https://cloud.google.com/dataflow/docs/reference/rest/v1b3/projects.locations.jobs.messages/list) | The same `gcloud` has no `dataflow logs` command, which is why the REST method is used. Documentation and unit tests with that shape; never run against a real job. |
 
 ### Plain-language guidance and documentation links
 
-Each diagnosis carries a short explanation and up to two official pages per cloud (24 distinct pages: AWS Glue developer guide, Microsoft Learn Data Factory, Google Cloud Dataflow). All 24 URLs were requested on 2026-12-08 and answered `200`. The explanations are **our own wording**, written to be simpler than the vendor pages; they are not quotations and not official advice. Which page is shown for which category is our editorial choice, not a vendor mapping.
+Each diagnosis carries a short explanation and up to two official pages per cloud (24 distinct pages: AWS Glue developer guide, Microsoft Learn Data Factory, Google Cloud Dataflow). All 24 URLs were requested on 2026-12-08 and answered `200`. The explanations are our own wording, written to be simpler than the vendor pages; they are not quotations and not official advice. Which page is shown for which category is our editorial choice, not a vendor mapping.
 
 ## 2. Privacy and safety decisions
 

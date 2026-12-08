@@ -2,7 +2,7 @@
 
 [English](research.md) · **Español**
 
-Cada comando, lista de estados y decisión de privacidad de Kagenagare tiene una fuente pública. Aquí están, con cómo se comprobó cada una y qué **no** se verificó. Revisado el 2026-12-08.
+De dónde sale cada comando, lista de estados y decisión de privacidad, cómo lo comprobé y qué no pude comprobar. Última revisión: 2026-12-08.
 
 ## 1. De dónde salen los datos del fallo
 
@@ -13,11 +13,11 @@ Cada comando, lista de estados y decisión de privacidad de Kagenagare tiene una
 | Ejecuciones de pipeline de Azure Data Factory, filtradas a `Failed` | `query-by-factory` admite `--last-updated-after/before` y `--filters operand=Status operator=Equals values=Failed`. | [az datafactory pipeline-run](https://learn.microsoft.com/en-us/cli/azure/datafactory/pipeline-run), [REST: query by factory](https://learn.microsoft.com/en-us/rest/api/datafactory/pipeline-runs/query-by-factory) | Comprobado con la Azure CLI 2.94.1 real y la extensión `datafactory`: `--help` lista esas opciones y el comando completo lo acepta el analizador de argumentos (luego se detiene en «Please run 'az login'»). Nunca ejecutado contra una factory real. |
 | Texto de error por actividad en ADF | `activity-run query-by-pipeline-run --run-id` devuelve actividades con `error.errorCode` y `error.message`. | [az datafactory activity-run](https://learn.microsoft.com/en-us/cli/azure/datafactory/activity-run), [Monitorización programática](https://learn.microsoft.com/en-us/azure/data-factory/monitor-programmatically) | Solo documentación. |
 | Estado de un job de GCP Dataflow | `gcloud dataflow jobs describe JOB --region R --format=json` devuelve el job (`currentState`, ...). | [Referencia gcloud](https://docs.cloud.google.com/sdk/gcloud/reference/dataflow/jobs/describe), [Job / JobState](https://cloud.google.com/dataflow/docs/reference/rest/v1b3/projects.jobs) | Comprobado con la Google Cloud CLI 595.0.0 real: existen `describe JOB_ID --region --full` y el comando se acepta (luego se detiene por falta de proyecto). Nunca ejecutado contra un job real. |
-| Texto de error de Dataflow | Los mensajes no vienen en la descripción del job. Salen del método REST `jobs.messages.list` como `jobMessages[]` con `messageText` y `messageImportance` (`JOB_MESSAGE_ERROR`, ...). | [jobs.messages.list](https://cloud.google.com/dataflow/docs/reference/rest/v1b3/projects.locations.jobs.messages/list) | La misma `gcloud` no tiene el comando `dataflow logs`, por eso se usa el método REST. Documentación y pruebas unitarias con esa forma; **nunca ejecutado contra un job real**. |
+| Texto de error de Dataflow | Los mensajes no vienen en la descripción del job. Salen del método REST `jobs.messages.list` como `jobMessages[]` con `messageText` y `messageImportance` (`JOB_MESSAGE_ERROR`, ...). | [jobs.messages.list](https://cloud.google.com/dataflow/docs/reference/rest/v1b3/projects.locations.jobs.messages/list) | La misma `gcloud` no tiene el comando `dataflow logs`, por eso se usa el método REST. Documentación y pruebas unitarias con esa forma; nunca ejecutado contra un job real. |
 
 ### Guía en lenguaje claro y enlaces a la documentación
 
-Cada diagnóstico trae una explicación corta y hasta dos páginas oficiales por nube (24 páginas distintas: guía de AWS Glue, Microsoft Learn de Data Factory y Google Cloud Dataflow). Las 24 URLs se consultaron el 2026-12-08 y respondieron `200`. Las explicaciones son **redacción propia**, pensada para ser más sencilla que las páginas del proveedor; no son citas ni consejo oficial. Qué página se muestra para cada categoría es una decisión editorial nuestra, no un mapeo del proveedor.
+Cada diagnóstico trae una explicación corta y hasta dos páginas oficiales por nube (24 páginas distintas: guía de AWS Glue, Microsoft Learn de Data Factory y Google Cloud Dataflow). Las 24 URLs se consultaron el 2026-12-08 y respondieron `200`. Las explicaciones son redacción propia, pensada para ser más sencilla que las páginas del proveedor; no son citas ni consejo oficial. Qué página se muestra para cada categoría es una decisión editorial nuestra, no un mapeo del proveedor.
 
 ## 2. Decisiones de privacidad y seguridad
 

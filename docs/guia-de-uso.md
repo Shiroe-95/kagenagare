@@ -6,9 +6,9 @@ Guía paso a paso, de cero a un diagnóstico. No se asume más conocimiento que 
 
 ## 1. Qué necesitas
 
-- **Python 3.11 o superior** (`python --version` para comprobarlo).
-- **La línea de comandos de tu nube**, con la sesión iniciada: AWS CLI (`aws`), Azure CLI (`az`, tras `az login`) o Google Cloud CLI (`gcloud`). Kagenagare nunca inicia sesión en tu nube.
-- Permiso para **leer** ejecuciones de pipelines. No se modifica nada.
+- Python 3.11 o superior (`python --version` para comprobarlo).
+- La línea de comandos de tu nube, con la sesión iniciada: AWS CLI (`aws`), Azure CLI (`az`, tras `az login`) o Google Cloud CLI (`gcloud`). Kagenagare nunca inicia sesión en tu nube.
+- Permiso para leer ejecuciones de pipelines. No se modifica nada.
 
 ## 2. Instalar (una sola vez)
 
@@ -26,12 +26,12 @@ kagenagare ui
 
 El navegador abre una página servida desde tu propio equipo. Después:
 
-1. **Elige tu nube** (AWS, Azure o Google Cloud).
-2. **Completa los campos** (nombre del job o factory, región, etc.). La página arma el comando exacto. Los marcadores naranja indican que falta algo; *Copiar* sigue desactivado hasta que esté completo.
-3. **Ejecuta el comando** en tu terminal. Guarda un archivo (`runs.json` o `job.json`).
-4. **Suelta ese archivo** en la página, o pega su contenido.
+1. Elige tu nube (AWS, Azure o Google Cloud).
+2. Completa los campos (nombre del job o factory, región, etc.). La página arma el comando exacto. Los marcadores naranja indican que falta algo; *Copiar* sigue desactivado hasta que esté completo.
+3. Ejecuta el comando en tu terminal. Guarda un archivo (`runs.json` o `job.json`).
+4. Suelta ese archivo en la página, o pega su contenido.
 
-Verás una tarjeta por cada ejecución fallida. Lee primero **"Qué hacer ahora"**. Abre *Por qué probablemente pasó* para el razonamiento y *Detalles técnicos* para la evidencia (con los secretos ya ocultos). El icono de engranaje cambia idioma, tema y transparencia. Pulsa `Ctrl+C` en la terminal para detener la página.
+Verás una tarjeta por cada ejecución fallida. Lee primero "Qué hacer ahora". Abre *Por qué probablemente pasó* para el razonamiento y *Detalles técnicos* para la evidencia (con los secretos ya ocultos). El icono de engranaje cambia idioma, tema y transparencia. Pulsa `Ctrl+C` en la terminal para detener la página.
 
 ¿Quieres verla antes con datos reales? Abre `http://127.0.0.1:8765/#demo-aws` (o `#demo-azure`, `#demo-gcp`).
 
@@ -39,14 +39,14 @@ Verás una tarjeta por cada ejecución fallida. Lee primero **"Qué hacer ahora"
 
 Obtén los datos con la CLI de tu nube y luego diagnostícalos.
 
-**AWS Glue**
+AWS Glue
 
 ```bash
 aws glue get-job-runs --job-name mi-job --max-items 50 > runs.json
 kagenagare diagnose runs.json
 ```
 
-**Azure Data Factory** (necesita la extensión `datafactory`: `az extension add --name datafactory`)
+Azure Data Factory (necesita la extensión `datafactory`: `az extension add --name datafactory`)
 
 ```bash
 az datafactory pipeline-run query-by-factory --factory-name mi-factory --resource-group mi-grupo \
@@ -57,7 +57,7 @@ kagenagare diagnose runs.json
 
 Para el error exacto de una ejecución fallida usa `az datafactory activity-run query-by-pipeline-run ... --run-id <id>` y diagnostica ese archivo.
 
-**Google Cloud Dataflow** (el texto del error vive en otra API)
+Google Cloud Dataflow (el texto del error vive en otra API)
 
 ```bash
 curl -s -H "Authorization: Bearer $(gcloud auth print-access-token)" \
@@ -69,7 +69,7 @@ Sin los mensajes, `gcloud dataflow jobs describe MI_JOB_ID --region us-central1 
 
 También puedes encadenar sin guardar archivo: `aws glue get-job-runs --job-name mi-job | kagenagare diagnose -`.
 
-> **Windows PowerShell 5.1:** `> archivo` guarda en UTF-16. Kagenagare lo detecta y lo lee, no hace falta convertir nada.
+> Windows PowerShell 5.1: `> archivo` guarda en UTF-16. Kagenagare lo detecta y lo lee, no hace falta convertir nada.
 
 ## 5. Cómo leer un resultado
 
@@ -82,20 +82,20 @@ También puedes encadenar sin guardar archivo: `aws glue get-job-runs --job-name
   action   : Stagger schedules / lower parallelism; request a quota increase if sustained.
 ```
 
-- **category**: el tipo de problema, con un vocabulario común entre nubes (tabla en el README).
-- **90%**: cuánto coincidió el texto del error con una regla. Es una heurística, **no una probabilidad**. Un número bajo (o `unknown`) significa "lee tú los logs completos".
-- **cause**: las razones probables. **action**: qué revisar o hacer, en orden.
+- category: el tipo de problema, con un vocabulario común entre nubes (tabla en el README).
+- 90%: cuánto coincidió el texto del error con una regla. Es una heurística, no una probabilidad. Un número bajo (o `unknown`) significa "lee tú los logs completos".
+- cause: las razones probables. action: qué revisar o hacer, en orden.
 - `--format markdown` añade la evidencia, listo para pegar en un ticket; `--format json` es para scripts.
 
 ## 6. Descargar un informe
 
-En la página web, pulsa **Informe (HTML)**, **Markdown**, **JSON** o **JUnit (CI)** debajo del resumen. Por línea de comandos:
+En la página web, pulsa Informe (HTML), Markdown, JSON o JUnit (CI) debajo del resumen. Por línea de comandos:
 
 ```bash
 kagenagare diagnose runs.json --format html --lang es > informe.html
 ```
 
-Abre `informe.html` en tu navegador: es un solo archivo con una tabla resumen y una tarjeta por ejecución fallida (qué significa en palabras sencillas, qué hacer ahora en pasos numerados, por qué probablemente pasó y enlaces a la documentación oficial con la dirección impresa). Pulsa **Ctrl+P** y elige *Guardar como PDF* para obtener un PDF; el diseño de impresión es negro sobre blanco para que se lea bien en papel y con OCR. Con `--lang en` sale en inglés.
+Abre `informe.html` en tu navegador: es un solo archivo con una tabla resumen y una tarjeta por ejecución fallida (qué significa en palabras sencillas, qué hacer ahora en pasos numerados, por qué probablemente pasó y enlaces a la documentación oficial con la dirección impresa). Pulsa Ctrl+P y elige *Guardar como PDF* para obtener un PDF; el diseño de impresión es negro sobre blanco para que se lea bien en papel y con OCR. Con `--lang en` sale en inglés.
 
 ## 7. Códigos de salida
 
@@ -105,7 +105,7 @@ Abre `informe.html` en tu navegador: es un solo archivo con una tabla resumen y 
 
 - Por defecto nada sale de tu equipo; Kagenagare nunca llama a una API de nube.
 - Secretos, correos, IPs e IDs de cuenta se ocultan en toda salida. Previsualiza con `kagenagare redact archivo.txt`.
-- `--llm` es opcional y envía **solo el texto del error ya enmascarado** (más nube, servicio, nombre del pipeline y estado, que no se enmascaran) a la API de Anthropic, con tu `ANTHROPIC_API_KEY`. Si los nombres de tus pipelines son sensibles, no lo uses.
+- `--llm` es opcional y envía solo el texto del error ya enmascarado (más nube, servicio, nombre del pipeline y estado, que no se enmascaran) a la API de Anthropic, con tu `ANTHROPIC_API_KEY`. Si los nombres de tus pipelines son sensibles, no lo uses.
 - El enmascarado es por patrones y no es perfecto; revisa antes de compartir un informe fuera de tu organización.
 
 ## 9. Cuando algo sale mal

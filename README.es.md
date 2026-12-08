@@ -6,9 +6,9 @@
 
 # Kagenagare 影流
 
-**¿Por qué falló mi pipeline de datos? Una respuesta clara para AWS, Azure y Google Cloud.**
+**¿Por qué falló mi pipeline de datos?**
 
-Una herramienta de solo lectura, por línea de comandos y con página web local, que lee los datos de fallo que tu nube ya te da, te dice la causa probable en lenguaje claro y lista qué revisar después.
+Kagenagare lee los datos de fallo que AWS, Azure y Google Cloud ya te entregan y te dice, con palabras sencillas, qué probablemente salió mal y qué revisar primero.
 
 [![CI](https://github.com/Shiroe-95/kagenagare/actions/workflows/ci.yml/badge.svg)](https://github.com/Shiroe-95/kagenagare/actions/workflows/ci.yml)
 [![Licencia: Apache-2.0](https://img.shields.io/badge/licencia-Apache--2.0-blue.svg)](LICENSE)
@@ -24,50 +24,45 @@ Una herramienta de solo lectura, por línea de comandos y con página web local,
 
 ## En 30 segundos
 
-¿Nuevo en esto? Empieza aquí.
+Un pipeline de datos es un trabajo programado que mueve y transforma datos. AWS Glue, Azure Data Factory y Google Dataflow ejecutan muchísimos. Cuando uno falla te llega un error que solo se entiende si ya conoces el vocabulario de esa nube, y el mismo problema se escribe distinto en cada una.
 
-- **Un pipeline de datos** es un trabajo automático que mueve y transforma datos (AWS Glue, Azure Data Factory y Google Dataflow son tres muy usados). A veces una ejecución falla y deja un error largo y críptico.
-- **El problema:** el mismo tipo de fallo (sin permiso, sin memoria, una columna que cambió, una cuota) se escribe distinto en cada nube, así que necesitas conocer la jerga de cada una para entenderlo.
-- **Qué hace Kagenagare:** le das los datos del fallo. Nombra el problema con un vocabulario común, te da las causas probables y lista lo siguiente que conviene revisar.
-- **Qué haces tú:** eliges tu nube, completas unos campos, copias el comando que te arma, lo ejecutas en tu propia terminal y sueltas el archivo resultante en la página. Nada que configurar.
-- **Qué nunca hace:** no se conecta a tu nube, no cambia nada y no envía datos a ningún sitio, salvo que actives el modo opcional de IA, que solo envía texto con los secretos ocultos.
+Kagenagare toma los datos del fallo, pone el problema en un conjunto común de categorías, lista las causas probables y te da una lista corta de cosas por revisar, con enlaces a la documentación oficial. Corre en tu equipo, solo lee y no necesita acceso a tu cuenta cloud: tú ejecutas la CLI de tu nube y le pasas el archivo.
 
-Piénsalo como un colega que ha visto todo tipo de fallos en todas las nubes y te responde con palabras sencillas.
+En la práctica eliges tu nube, completas unos campos, copias el comando que arma la página, lo ejecutas en tu terminal y sueltas en la página el archivo que genera. No se envía nada a ningún lado salvo que actives el modo opcional de IA, y entonces solo sale texto con los secretos ya ocultos.
 
-El nombre 影流 (*kage-nagare*) significa más o menos "flujo de sombra": la parte del flujo de datos que no ves hasta que falla.
+Está pensado para quien opera pipelines en más de una nube, o hereda uno roto en una nube que no conoce.
 
-**Para quién es:** ingenieros de datos, analistas y personas de guardia que operan pipelines en más de una nube, y cualquiera que herede un pipeline que falla sin conocer los códigos de error de esa nube.
+El nombre 影流 (*kage-nagare*) significa más o menos "flujo de sombra": la parte del flujo de datos que solo notas cuando se rompe.
 
 ## El problema
 
-Un `AccessDeniedException` de AWS, un `AuthorizationFailed` de Azure y un `PERMISSION_DENIED` de GCP son la misma clase de fallo, pero las herramientas de cada proveedor solo entienden su propio servicio y su propia redacción. Los equipos con varias nubes acaban traduciendo a mano.
+Un `AccessDeniedException` de AWS, un `AuthorizationFailed` de Azure y un `PERMISSION_DENIED` de GCP son el mismo tipo de fallo. Las herramientas de cada proveedor solo explican su propio servicio con sus propias palabras, así que los equipos con varias nubes terminan traduciendo a mano.
 
-No existe una herramienta pequeña, abierta y neutral que tome ejecuciones fallidas de varias nubes y las clasifique en un solo vocabulario. Kagenagare cubre ese hueco: un comando, un conjunto de categorías, un formato de informe, sin importar dónde corrió el pipeline.
+No encontré una herramienta pequeña, abierta y neutral que tome ejecuciones fallidas de varias nubes y las ordene en un solo vocabulario. Esto es un intento: un comando, un conjunto de categorías, un formato de informe, sin importar dónde corrió el pipeline.
 
 | | Consolas de cada nube | Kagenagare |
 | --- | --- | --- |
-| Funciona en AWS, Azure y GCP | No, una cada una | **Sí** |
-| Misma redacción para el mismo problema | No | **Sí** |
-| Necesita acceso a tu cuenta cloud | Sí | **No: exportas tú los datos** |
-| Funciona sin conexión | No | **Sí** |
-| Secretos ocultos en cada informe | n/a | **Sí** |
-| Dependencias | n/a | **Cero** |
+| Cubre AWS, Azure y GCP | Una cada una | Sí |
+| Mismas palabras para el mismo problema | No | Sí |
+| Necesita acceso a tu cuenta cloud | Sí | No, exportas tú los datos |
+| Funciona sin conexión | No | Sí |
+| Instalación | n/a | Sin dependencias |
 
 ## La página web local
 
-¿Prefieres hacer clic a escribir? Ejecuta:
+Si prefieres hacer clic a escribir:
 
 ```bash
 kagenagare ui
 ```
 
-Se abre una página en tu propio equipo (solo `127.0.0.1`, nada sale de él). Te guía en tres pasos: elige tu nube, **completa unos campos y copia el comando exacto que te arma**, y suelta el archivo que produce. Los resultados muestran primero "qué hacer ahora", con el razonamiento y los detalles técnicos plegados. Está en español e inglés, con tema claro y oscuro y transparencia de vidrio ajustable. Pruébala sin datos reales con `#demo-aws`, `#demo-azure` o `#demo-gcp` al final de la dirección.
+Se abre una página en tu propio equipo (solo `127.0.0.1`, nada sale de él) que te guía en tres pasos: eliges tu nube, completas unos campos y copias el comando que arma, y sueltas el archivo que ese comando produce. Los resultados empiezan por "qué hacer ahora"; el razonamiento y los detalles técnicos quedan plegados. Está en español e inglés, tiene tema claro y oscuro, y la transparencia del vidrio se ajusta. Para probarla sin datos reales, añade `#demo-aws`, `#demo-azure` o `#demo-gcp` a la dirección.
 
 ## Instalación
 
 > ¿Primera vez? Sigue la [guía de uso paso a paso](docs/guia-de-uso.md).
 
-Kagenagare **aún no está en PyPI**. Instálalo desde GitHub (Python 3.11 o superior):
+Kagenagare aún no está en PyPI. Instálalo desde GitHub (Python 3.11 o superior):
 
 ```bash
 # con uv
@@ -97,7 +92,7 @@ Los comandos para Azure y GCP, los formatos de salida, los códigos de salida y 
 
 ## Informes y sugerencias
 
-Cada fallo trae una explicación **en palabras sencillas** y enlaces a la **documentación oficial** de la nube (comprobados). Puedes descargar el informe desde la página web o por línea de comandos:
+Cada fallo trae una explicación en palabras sencillas y enlaces a la documentación oficial de la nube (comprobados). Puedes descargar el informe desde la página web o por línea de comandos:
 
 ```bash
 kagenagare diagnose runs.json --format html --lang es > informe.html   # tarjetas con estilo; Ctrl+P para PDF
@@ -108,9 +103,9 @@ El HTML es un solo archivo, sin scripts ni recursos externos, en negro sobre bla
 
 ## Privacidad
 
-- **Solo lectura y sin conexión por defecto:** nunca llama a una API de nube; solo analiza lo que le entregas.
-- **Secretos ocultos** (claves, tokens, cadenas de conexión, correos, IPs, IDs de cuenta) en todos los formatos de salida.
-- **`--llm` es opcional.** Solo entonces se envía a la API de Anthropic el texto del error ya enmascarado. Con `kagenagare redact archivo.txt` ves exactamente qué se enviaría.
+- Solo lectura y sin conexión por defecto: nunca llama a una API de nube; solo analiza lo que le entregas.
+- Secretos ocultos (claves, tokens, cadenas de conexión, correos, IPs, IDs de cuenta) en todos los formatos de salida.
+- `--llm` es opcional. Solo entonces se envía a la API de Anthropic el texto del error ya enmascarado. Con `kagenagare redact archivo.txt` ves exactamente qué se enviaría.
 - El enmascarado se basa en patrones y no reconoce todos los formatos posibles. Si tus errores pueden contener secretos poco comunes, no uses `--llm`. Detalles en [Privacy model](README.md#privacy-model) y en [SECURITY.md](SECURITY.md).
 
 ## Ejecutarlo automáticamente
@@ -119,11 +114,11 @@ Kagenagare usa códigos de salida y stdin, así que funciona en un pipeline prog
 
 ## Investigación y fuentes
 
-Cada comando, lista de estados y decisión de privacidad tiene una fuente pública (AWS, Microsoft Learn, Google Cloud, CWE, OWASP, MDN), con cómo se comprobó y qué **no** se verificó: [docs/investigacion.md](docs/investigacion.md).
+Cada comando, lista de estados y decisión de privacidad tiene una fuente pública (AWS, Microsoft Learn, Google Cloud, CWE, OWASP, MDN), con cómo se comprobó y qué no se verificó: [docs/investigacion.md](docs/investigacion.md).
 
 ## Hoja de ruta
 
-Planeado, **aún no implementado**: conectores en vivo de solo lectura, un servidor MCP para asistentes de IA, más servicios y reglas aportadas por la comunidad, y publicación en PyPI.
+Planeado, aún no implementado: conectores en vivo de solo lectura, un servidor MCP para asistentes de IA, más servicios y reglas aportadas por la comunidad, y publicación en PyPI.
 
 ## Contribuir
 

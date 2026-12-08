@@ -6,9 +6,9 @@
 
 # Kagenagare 影流
 
-**Why did my data pipeline fail? One plain answer for AWS, Azure and Google Cloud.**
+**Why did my data pipeline fail?**
 
-A read-only command-line tool and local web page that reads the failure data your cloud already gives you, tells you the likely cause in plain language, and lists what to check next.
+Kagenagare reads the failure data that AWS, Azure and Google Cloud already give you and says, in plain words, what probably went wrong and what to check first.
 
 [![CI](https://github.com/Shiroe-95/kagenagare/actions/workflows/ci.yml/badge.svg)](https://github.com/Shiroe-95/kagenagare/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
@@ -24,50 +24,45 @@ A read-only command-line tool and local web page that reads the failure data you
 
 ## In 30 seconds
 
-New to all this? Start here.
+A data pipeline is a scheduled job that moves and reshapes data. AWS Glue, Azure Data Factory and Google Dataflow run a lot of them. When one fails you get an error that only makes sense if you already know that cloud's vocabulary, and the same problem is worded differently on each cloud.
 
-- **A data pipeline** is an automated job that moves and transforms data (AWS Glue, Azure Data Factory and Google Dataflow are three popular ones). Sometimes a run fails and leaves a long, cryptic error.
-- **The problem:** the same kind of failure (no permission, out of memory, a column that changed, a quota) is worded differently on each cloud, so you have to know each cloud's jargon to read it.
-- **What Kagenagare does:** you give it the failure data. It names the problem in one common vocabulary, gives the likely causes, and lists the next things to check.
-- **What you do:** pick your cloud, fill in a few fields, copy the command it builds, run it in your own terminal, and drop the resulting file onto the page. Nothing to configure.
-- **What it never does:** it never connects to your cloud, never changes anything, and never sends data anywhere unless you turn on the optional AI mode, which only sends text with secrets masked.
+Kagenagare takes the failure data, puts the problem in one common set of categories, lists the likely causes, and gives you a short list of things to check with links to the official docs. It runs on your computer, it only reads, and it never needs access to your cloud account: you run your cloud's own CLI and hand it the file.
 
-Think of it as a colleague who has seen every kind of pipeline failure on every cloud and answers in plain words.
+In practice you pick your cloud, fill in a few fields, copy the command the page builds, run it in your terminal, and drop the file it creates onto the page. Nothing is sent anywhere unless you switch on the optional AI mode, and then only text with secrets already masked.
 
-The name 影流 (*kage-nagare*) means roughly "shadow flow": the part of a data flow you do not see until it fails.
+It is meant for people who run pipelines on more than one cloud, or who inherit a broken pipeline on a cloud they don't know.
 
-**Who it is for:** data engineers, analysts and on-call people who run pipelines on more than one cloud, and anyone who inherits a failing pipeline and does not know that cloud's error codes.
+The name 影流 (*kage-nagare*) means roughly "shadow flow": the part of a data flow you only notice when it breaks.
 
 ## The problem
 
-An AWS `AccessDeniedException`, an Azure `AuthorizationFailed` and a GCP `PERMISSION_DENIED` are the same class of failure, but each provider's tools only understand their own service and their own wording. Teams that run pipelines on several clouds, or inherit one cloud's pipelines and another cloud's on-call rotation, end up translating by hand.
+An AWS `AccessDeniedException`, an Azure `AuthorizationFailed` and a GCP `PERMISSION_DENIED` are the same kind of failure. Each provider's tools only explain their own service in their own words, so teams with several clouds end up translating by hand.
 
-There is no small, open, vendor-neutral tool that takes failed runs from several clouds and triages them into one vocabulary. Kagenagare fills that gap: one command, one set of categories, one report format, wherever the pipeline ran.
+I couldn't find a small, open, vendor-neutral tool that takes failed runs from several clouds and sorts them into one vocabulary. This is an attempt at one: one command, one set of categories, one report format, wherever the pipeline ran.
 
 | | Cloud consoles | Kagenagare |
 | --- | --- | --- |
-| Works across AWS, Azure and GCP | No, one each | **Yes** |
-| Same wording for the same problem | No | **Yes** |
-| Needs access to your cloud account | Yes | **No: you export the data yourself** |
-| Works offline | No | **Yes** |
-| Secrets masked in every report | n/a | **Yes** |
-| Install footprint | n/a | **Zero dependencies** |
+| Covers AWS, Azure and GCP | One each | Yes |
+| Same wording for the same problem | No | Yes |
+| Needs access to your cloud account | Yes | No, you export the data |
+| Works offline | No | Yes |
+| Install | n/a | No dependencies |
 
 ## The local web UI
 
-Prefer clicking to typing? Run:
+If you'd rather click than type:
 
 ```bash
 kagenagare ui
 ```
 
-A page opens on your own computer (`127.0.0.1` only, nothing leaves it). It walks you through three steps: pick your cloud, **fill in a few fields and copy the exact command it builds for you**, then drop the file it produces. Results show "what to do now" first, with the reasoning and technical details collapsed. It is available in English and Spanish, with light and dark themes and an adjustable glass transparency. Try it without any cloud data at `#demo-aws`, `#demo-azure` or `#demo-gcp` on the page address.
+A page opens on your own computer (`127.0.0.1` only, nothing leaves it) and walks you through three steps: pick your cloud, fill in a few fields and copy the command it builds, then drop the file that command produces. Results start with "what to do now"; the reasoning and technical details are folded away. It speaks English and Spanish, has light and dark themes, and the glass transparency is adjustable. To try it without any cloud data, add `#demo-aws`, `#demo-azure` or `#demo-gcp` to the page address.
 
 ## Install
 
 > New here? Follow the step-by-step [usage guide](docs/usage-guide.md).
 
-Kagenagare is **not on PyPI yet**. Install it straight from GitHub (Python 3.11 or newer):
+Kagenagare is not on PyPI yet. Install it straight from GitHub (Python 3.11 or newer):
 
 ```bash
 # with uv
@@ -122,7 +117,8 @@ account ID; none of them appear in the report.
 ## Usage
 
 ```text
-kagenagare diagnose FILE [--cloud {aws,azure,gcp}] [--format {text,markdown,json}]
+kagenagare diagnose FILE [--cloud {aws,azure,gcp}] [--lang {en,es}]
+                         [--format {text,markdown,json,html,junit}]
                          [--llm] [--model MODEL]
 kagenagare redact FILE
 kagenagare ui [--port PORT] [--no-open]
@@ -202,7 +198,7 @@ The easiest way to get the exact command for your job is the [local web UI](#the
 | `html`     | `--format html`     | A styled, self-contained report (no scripts, no external files) built to read on screen, print or scan: summary table, plain-language explanation, numbered steps and official documentation links with the URL printed. Open it and press Ctrl+P to save a PDF. |
 | `junit`    | `--format junit`    | JUnit XML, one failed test case per failed run, for Azure DevOps, GitHub, GitLab and other test panels. |
 
-`--lang es` writes the explanations in Spanish in any format. Every failure also carries a short **"in simple terms"** explanation and links to the relevant **official vendor documentation** (checked to exist; see [docs/research.md](docs/research.md)). The web UI offers the same reports as one-click downloads.
+`--lang es` writes the explanations in Spanish in any format. Every failure also carries a short "in simple terms" explanation and links to the relevant official vendor documentation (checked to exist; see [docs/research.md](docs/research.md)). The web UI offers the same reports as one-click downloads.
 
 All formats pass through the redactor before they are printed. `source` is `rules`, or
 `rules+llm` when an AI analysis was added for that run.
@@ -245,7 +241,7 @@ Confidence is a heuristic between 0 and 1, not a probability. The full rule set 
 Run logs often contain account IDs, keys, connection strings and email addresses.
 Kagenagare treats everything it prints or sends as sensitive.
 
-**What is redacted** (best-effort, regular-expression based, in `src/kagenagare/redact.py`):
+What is redacted (best-effort, regular-expression based, in `src/kagenagare/redact.py`):
 
 - PEM private key blocks, JWTs, bearer tokens
 - AWS access key IDs (`AKIA...`, `ASIA...`) and `aws_secret_access_key` / `secret_access_key` values
@@ -257,22 +253,22 @@ Kagenagare treats everything it prints or sends as sensitive.
 - Email addresses and IPv4 addresses
 - Azure subscription IDs inside `/subscriptions/<guid>` resource paths
 
-**Where redaction applies:** every report format (`text`, `markdown`, `json`), the evidence
+Where redaction applies: every report format (`text`, `markdown`, `json`), the evidence
 snippets, and the error text sent by `--llm`.
 
-**What `--llm` sends.** Without `--llm`, nothing leaves your machine. With `--llm`, Kagenagare
+What `--llm` sends. Without `--llm`, nothing leaves your machine. With `--llm`, Kagenagare
 makes one HTTPS request per failed run to the Anthropic Messages API (the current provider),
 using the `ANTHROPIC_API_KEY` environment variable. Each request contains:
 
-- the cloud, service, pipeline name, run status and activity name (these are **not** redacted)
+- the cloud, service, pipeline name, run status and activity name (these are not redacted)
 - the rule-based category and confidence
-- the error code and message, **redacted** and truncated to 4000 characters
+- the error code and message, redacted and truncated to 4000 characters
 
 Run IDs, start times and the rest of the input JSON are not sent. The model can be set with
 `--model` or the `KAGENAGARE_MODEL` environment variable; otherwise a built-in default is
 used. AI output is labelled in the report and should be verified before acting on it.
 
-**Preview what would be sent.** `kagenagare redact` applies the same redaction to any text
+Preview what would be sent. `kagenagare redact` applies the same redaction to any text
 file (or stdin) and prints the result:
 
 ```bash
@@ -292,17 +288,17 @@ Kagenagare uses exit codes and stdin, so it works in a scheduled Azure DevOps pi
 
 ## Research and sources
 
-Every command, status list and privacy decision maps to a public source (AWS, Microsoft Learn, Google Cloud, CWE, OWASP, MDN), with how each was checked and what was **not** verified: [docs/research.md](docs/research.md).
+Every command, status list and privacy decision maps to a public source (AWS, Microsoft Learn, Google Cloud, CWE, OWASP, MDN), with how each was checked and what was not verified: [docs/research.md](docs/research.md).
 
 ## Troubleshooting
 
-- **`Could not detect the cloud from the input`**: the JSON does not match any of the shapes
+- `Could not detect the cloud from the input`: the JSON does not match any of the shapes
   above. Pass `--cloud aws|azure|gcp` to force a connector.
-- **Windows PowerShell 5.1 and `> file`**: it saves UTF-16. Kagenagare detects that by its BOM, so no conversion is needed.
+- Windows PowerShell 5.1 and `> file`: it saves UTF-16. Kagenagare detects that by its BOM, so no conversion is needed.
 
 ## Roadmap
 
-Planned, **not implemented yet**:
+Planned, not implemented yet:
 
 - Live, read-only cloud connectors that fetch failed runs directly with your credentials
 - An MCP server so AI assistants and agents can call the diagnosis as a tool
