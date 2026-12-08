@@ -16,7 +16,7 @@ A read-only command-line tool and local web page that reads the failure data you
 ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen)
 ![Cloud calls: 0](https://img.shields.io/badge/cloud%20calls-0-brightgreen)
 
-[In 30 seconds](#in-30-seconds) · [The problem](#the-problem) · [The local web UI](#the-local-web-ui) · [Install](#install) · [Quick start](#quick-start) · [Usage](#usage) · [Privacy](#privacy-model) · [Sources](#research-and-sources) · [Roadmap](#roadmap)
+[In 30 seconds](#in-30-seconds) · [Usage guide](docs/usage-guide.md) · [The problem](#the-problem) · [The local web UI](#the-local-web-ui) · [Install](#install) · [Quick start](#quick-start) · [Usage](#usage) · [Privacy](#privacy-model) · [Sources](#research-and-sources) · [Roadmap](#roadmap)
 
 </div>
 
@@ -64,6 +64,8 @@ kagenagare ui
 A page opens on your own computer (`127.0.0.1` only, nothing leaves it). It walks you through three steps: pick your cloud, **fill in a few fields and copy the exact command it builds for you**, then drop the file it produces. Results show "what to do now" first, with the reasoning and technical details collapsed. It is available in English and Spanish, with light and dark themes and an adjustable glass transparency. Try it without any cloud data at `#demo-aws`, `#demo-azure` or `#demo-gcp` on the page address.
 
 ## Install
+
+> New here? Follow the step-by-step [usage guide](docs/usage-guide.md).
 
 Kagenagare is **not on PyPI yet**. Install it straight from GitHub (Python 3.11 or newer):
 

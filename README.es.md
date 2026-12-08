@@ -16,7 +16,7 @@ Una herramienta de solo lectura, por línea de comandos y con página web local,
 ![Dependencias: 0](https://img.shields.io/badge/dependencias-0-brightgreen)
 ![Llamadas a la nube: 0](https://img.shields.io/badge/llamadas%20a%20la%20nube-0-brightgreen)
 
-[En 30 segundos](#en-30-segundos) · [El problema](#el-problema) · [La página web local](#la-página-web-local) · [Instalación](#instalación) · [Inicio rápido](#inicio-rápido) · [Privacidad](#privacidad) · [Fuentes](#investigación-y-fuentes) · [Hoja de ruta](#hoja-de-ruta)
+[En 30 segundos](#en-30-segundos) · [Guía de uso](docs/guia-de-uso.md) · [El problema](#el-problema) · [La página web local](#la-página-web-local) · [Instalación](#instalación) · [Inicio rápido](#inicio-rápido) · [Privacidad](#privacidad) · [Fuentes](#investigación-y-fuentes) · [Hoja de ruta](#hoja-de-ruta)
 
 </div>
 
@@ -64,6 +64,8 @@ kagenagare ui
 Se abre una página en tu propio equipo (solo `127.0.0.1`, nada sale de él). Te guía en tres pasos: elige tu nube, **completa unos campos y copia el comando exacto que te arma**, y suelta el archivo que produce. Los resultados muestran primero "qué hacer ahora", con el razonamiento y los detalles técnicos plegados. Está en español e inglés, con tema claro y oscuro y transparencia de vidrio ajustable. Pruébala sin datos reales con `#demo-aws`, `#demo-azure` o `#demo-gcp` al final de la dirección.
 
 ## Instalación
+
+> ¿Primera vez? Sigue la [guía de uso paso a paso](docs/guia-de-uso.md).
 
 Kagenagare **aún no está en PyPI**. Instálalo desde GitHub (Python 3.11 o superior):
 
