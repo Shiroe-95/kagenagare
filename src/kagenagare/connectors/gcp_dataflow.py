@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 from ..models import Cloud, FailureEvent
+from ._util import text
 
-_FAILED = {"JOB_STATE_FAILED", "JOB_STATE_CANCELLED", "JOB_STATE_UPDATED"}
+# CANCELLED is a non-successful terminal state (same as ADF "Cancelled", Glue STOPPED).
+# UPDATED (replaced by an in-place update) and DRAINED (graceful stop) are not failures.
+_FAILED = {"JOB_STATE_FAILED", "JOB_STATE_CANCELLED"}
 _BAD_IMPORTANCE = {"JOB_MESSAGE_ERROR", "JOB_MESSAGE_WARNING"}
 
 
@@ -26,21 +29,27 @@ def matches(data: object) -> bool:
 def parse(data: object) -> list[FailureEvent]:
     events = []
     for job in _jobs(data):
-        state = str(job.get("currentState", ""))
-        if state not in _FAILED:
+        state = text(job.get("currentState"))
+        if state.upper() not in _FAILED:
             continue
-        msgs = job.get("messages") or []
+        msgs = job.get("messages")
+        msgs = msgs if isinstance(msgs, list) else []
         errors = [
-            str(m.get("messageText", "")) for m in msgs
-            if isinstance(m, dict) and m.get("messageImportance") in _BAD_IMPORTANCE
+            text(m.get("messageText"))
+            for m in msgs
+            if isinstance(m, dict)
+            and m.get("messageImportance") in _BAD_IMPORTANCE
+            and m.get("messageText") is not None
         ]
-        events.append(FailureEvent(
-            cloud=Cloud.GCP,
-            service="dataflow",
-            pipeline=str(job.get("name", "unknown")),
-            run_id=str(job.get("id", "")),
-            status=state,
-            message=" | ".join(errors) or str(job.get("statusMessage", "")),
-            started_at=str(job.get("createTime", "")),
-        ))
+        events.append(
+            FailureEvent(
+                cloud=Cloud.GCP,
+                service="dataflow",
+                pipeline=text(job.get("name"), "unknown"),
+                run_id=text(job.get("id")),
+                status=state,
+                message=" | ".join(errors) or text(job.get("statusMessage")),
+                started_at=text(job.get("createTime")),
+            )
+        )
     return events

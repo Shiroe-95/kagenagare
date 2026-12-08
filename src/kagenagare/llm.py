@@ -32,8 +32,10 @@ class LLMError(RuntimeError):
 
 def build_prompt(d: Diagnosis) -> str:
     e = d.event
+    # Redact the full text first (so a secret is seen whole), truncate, then redact
+    # the whole prompt again (other fields, and anything a cut could expose).
     err = redact(f"{e.error_code} {e.message}".strip())[:MAX_ERROR_CHARS]
-    return (
+    return redact(
         f"Cloud: {e.cloud.value}\nService: {e.service}\nPipeline: {e.pipeline}\n"
         f"Status: {e.status}\nActivity: {e.activity or '-'}\n"
         f"Rule-based category: {d.category.value} (confidence {d.confidence:.2f})\n"
@@ -41,27 +43,54 @@ def build_prompt(d: Diagnosis) -> str:
     )
 
 
+def _scrub(msg: str, key: str) -> str:
+    return redact(msg.replace(key, "[REDACTED]"))
+
+
 def analyze(d: Diagnosis, model: str | None = None, timeout: float = 60.0) -> str:
-    key = os.environ.get("ANTHROPIC_API_KEY")
+    """Return the model's analysis. Raises only :class:`LLMError`, never echoing the key."""
+    key = (os.environ.get("ANTHROPIC_API_KEY") or "").strip()
     if not key:
         raise LLMError("ANTHROPIC_API_KEY is not set; --llm needs it.")
-    body = json.dumps({
-        "model": model or os.environ.get("KAGENAGARE_MODEL", DEFAULT_MODEL),
-        "max_tokens": 700,
-        "system": SYSTEM,
-        "messages": [{"role": "user", "content": build_prompt(d)}],
-    }).encode()
-    req = urllib.request.Request(
-        API_URL, data=body, method="POST",
-        headers={"x-api-key": key, "anthropic-version": "2023-06-01",
-                 "content-type": "application/json", "user-agent": "kagenagare"},
-    )
+    if not key.isascii() or not key.isprintable() or any(c.isspace() for c in key):
+        raise LLMError("ANTHROPIC_API_KEY contains invalid characters (whitespace/control).")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            payload = json.load(resp)
+        return _call(d, key, model, timeout)
+    except LLMError:
+        raise
     except urllib.error.HTTPError as exc:
-        raise LLMError(f"LLM request failed: HTTP {exc.code}") from exc
-    except (urllib.error.URLError, TimeoutError) as exc:
-        raise LLMError(f"LLM request failed: {exc}") from exc
-    parts = [b.get("text", "") for b in payload.get("content", []) if b.get("type") == "text"]
+        raise LLMError(f"LLM request failed: HTTP {exc.code}") from None
+    except Exception as exc:  # noqa: BLE001 - never crash the CLI, never chain the key
+        detail = _scrub(str(exc), key)
+        raise LLMError(f"LLM request failed: {type(exc).__name__}: {detail}") from None
+
+
+def _call(d: Diagnosis, key: str, model: str | None, timeout: float) -> str:
+    body = json.dumps(
+        {
+            "model": model or os.environ.get("KAGENAGARE_MODEL", DEFAULT_MODEL),
+            "max_tokens": 700,
+            "system": SYSTEM,
+            "messages": [{"role": "user", "content": build_prompt(d)}],
+        }
+    ).encode()
+    req = urllib.request.Request(
+        API_URL,
+        data=body,
+        method="POST",
+        headers={
+            "x-api-key": key,
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+            "user-agent": "kagenagare",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        payload = json.load(resp)
+    content = payload.get("content") if isinstance(payload, dict) else None
+    if not isinstance(content, list):
+        raise LLMError("LLM response had an unexpected shape.")
+    parts = [
+        str(b.get("text") or "") for b in content if isinstance(b, dict) and b.get("type") == "text"
+    ]
     return "\n".join(parts).strip()
