@@ -47,8 +47,11 @@ def _build_parser() -> argparse.ArgumentParser:
     d.add_argument("file", help="JSON file from the cloud CLI/API, or '-' for stdin")
     d.add_argument("--cloud", choices=[c.value for c in Cloud], help="force cloud (default: auto)")
     d.add_argument("--format", choices=sorted(FORMATS), default="text")
-    d.add_argument("--llm", action="store_true",
-                   help="add AI analysis (sends REDACTED error text to the Anthropic API)")
+    d.add_argument(
+        "--llm",
+        action="store_true",
+        help="add AI analysis (sends REDACTED error text to the Anthropic API)",
+    )
     d.add_argument("--model", help="LLM model id (default: env KAGENAGARE_MODEL or built-in)")
 
     r = sub.add_parser("redact", help="mask secrets/PII in a text file (preview what --llm sends)")

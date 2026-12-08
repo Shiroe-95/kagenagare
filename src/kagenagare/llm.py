@@ -66,16 +66,24 @@ def analyze(d: Diagnosis, model: str | None = None, timeout: float = 60.0) -> st
 
 
 def _call(d: Diagnosis, key: str, model: str | None, timeout: float) -> str:
-    body = json.dumps({
-        "model": model or os.environ.get("KAGENAGARE_MODEL", DEFAULT_MODEL),
-        "max_tokens": 700,
-        "system": SYSTEM,
-        "messages": [{"role": "user", "content": build_prompt(d)}],
-    }).encode()
+    body = json.dumps(
+        {
+            "model": model or os.environ.get("KAGENAGARE_MODEL", DEFAULT_MODEL),
+            "max_tokens": 700,
+            "system": SYSTEM,
+            "messages": [{"role": "user", "content": build_prompt(d)}],
+        }
+    ).encode()
     req = urllib.request.Request(
-        API_URL, data=body, method="POST",
-        headers={"x-api-key": key, "anthropic-version": "2023-06-01",
-                 "content-type": "application/json", "user-agent": "kagenagare"},
+        API_URL,
+        data=body,
+        method="POST",
+        headers={
+            "x-api-key": key,
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+            "user-agent": "kagenagare",
+        },
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         payload = json.load(resp)
@@ -83,7 +91,6 @@ def _call(d: Diagnosis, key: str, model: str | None, timeout: float) -> str:
     if not isinstance(content, list):
         raise LLMError("LLM response had an unexpected shape.")
     parts = [
-        str(b.get("text") or "") for b in content
-        if isinstance(b, dict) and b.get("type") == "text"
+        str(b.get("text") or "") for b in content if isinstance(b, dict) and b.get("type") == "text"
     ]
     return "\n".join(parts).strip()

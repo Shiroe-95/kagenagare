@@ -32,14 +32,16 @@ def parse(data: object) -> list[FailureEvent]:
         state = text(run.get("JobRunState"))
         if state.upper() not in _FAILED:
             continue
-        events.append(FailureEvent(
-            cloud=Cloud.AWS,
-            service="glue",
-            pipeline=text(run.get("JobName"), "unknown"),
-            run_id=text(run.get("Id")),
-            status=state,
-            message=text(run.get("ErrorMessage")),
-            error_code=text(run.get("ErrorCode")),
-            started_at=text(run.get("StartedOn")),
-        ))
+        events.append(
+            FailureEvent(
+                cloud=Cloud.AWS,
+                service="glue",
+                pipeline=text(run.get("JobName"), "unknown"),
+                run_id=text(run.get("Id")),
+                status=state,
+                message=text(run.get("ErrorMessage")),
+                error_code=text(run.get("ErrorCode")),
+                started_at=text(run.get("StartedOn")),
+            )
+        )
     return events

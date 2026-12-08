@@ -34,15 +34,17 @@ def parse(data: object) -> list[FailureEvent]:
         raw_err = r.get("error")
         err: dict = raw_err if isinstance(raw_err, dict) else {}
         is_activity = "activityRunId" in r
-        events.append(FailureEvent(
-            cloud=Cloud.AZURE,
-            service="data-factory",
-            pipeline=text(r.get("pipelineName"), "unknown"),
-            run_id=text(r.get("activityRunId") if is_activity else r.get("runId")),
-            status=status,
-            message=text(err.get("message") or r.get("message")),
-            error_code=text(err.get("errorCode")),
-            started_at=text(r.get("activityRunStart") or r.get("runStart")),
-            activity=text(r.get("activityName")),
-        ))
+        events.append(
+            FailureEvent(
+                cloud=Cloud.AZURE,
+                service="data-factory",
+                pipeline=text(r.get("pipelineName"), "unknown"),
+                run_id=text(r.get("activityRunId") if is_activity else r.get("runId")),
+                status=status,
+                message=text(err.get("message") or r.get("message")),
+                error_code=text(err.get("errorCode")),
+                started_at=text(r.get("activityRunStart") or r.get("runStart")),
+                activity=text(r.get("activityName")),
+            )
+        )
     return events

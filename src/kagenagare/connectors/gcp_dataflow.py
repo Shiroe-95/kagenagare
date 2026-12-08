@@ -35,17 +35,21 @@ def parse(data: object) -> list[FailureEvent]:
         msgs = job.get("messages")
         msgs = msgs if isinstance(msgs, list) else []
         errors = [
-            text(m.get("messageText")) for m in msgs
-            if isinstance(m, dict) and m.get("messageImportance") in _BAD_IMPORTANCE
+            text(m.get("messageText"))
+            for m in msgs
+            if isinstance(m, dict)
+            and m.get("messageImportance") in _BAD_IMPORTANCE
             and m.get("messageText") is not None
         ]
-        events.append(FailureEvent(
-            cloud=Cloud.GCP,
-            service="dataflow",
-            pipeline=text(job.get("name"), "unknown"),
-            run_id=text(job.get("id")),
-            status=state,
-            message=" | ".join(errors) or text(job.get("statusMessage")),
-            started_at=text(job.get("createTime")),
-        ))
+        events.append(
+            FailureEvent(
+                cloud=Cloud.GCP,
+                service="dataflow",
+                pipeline=text(job.get("name"), "unknown"),
+                run_id=text(job.get("id")),
+                status=state,
+                message=" | ".join(errors) or text(job.get("statusMessage")),
+                started_at=text(job.get("createTime")),
+            )
+        )
     return events
