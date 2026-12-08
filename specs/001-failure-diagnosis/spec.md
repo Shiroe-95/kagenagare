@@ -66,7 +66,7 @@ interface and reads the result as cards.
   into one cloud-neutral model.
 - **FR-002**: Classify failures with an offline rule engine into the defined categories
   with confidence and cited evidence.
-- **FR-003**: Output as text, Markdown and JSON; exit 1 when failures are found, 2 on bad input.
+- **FR-003**: Output as text, Markdown, JSON, a self-contained HTML report and JUnit XML; exit 1 when failures are found, 2 on bad input.
 - **FR-004**: Redact secrets and PII in every output and in any LLM prompt.
 - **FR-005**: Optional `--llm` analysis, opt-in, redacted input only, provider configurable.
 - **FR-006**: Local UI (`kagenagare ui`) reusing the same engine, loopback only, strict CSP,
@@ -84,6 +84,7 @@ interface and reads the result as cards.
 
 ## Assumptions and Open Items
 - Live cloud connectors, an MCP server and PyPI publication are out of scope for v0.1.0.
-- Explanatory text for causes and actions is English only; UI chrome is EN/ES.
-- Open: redact pipeline/activity names before `--llm`; confirm the exact `az` and `gcloud`
-  export commands in the docs.
+- Causes and actions are written in English and translated to Spanish on request (`--lang es`, UI).
+- Known gap: pipeline and activity names are sent unmasked with `--llm`; this is documented in the README.
+- The `az` and `gcloud` export commands were checked against the real CLIs' help and argument
+  parsing (docs/research.md), but never run against a live account.

@@ -39,7 +39,7 @@ are cloud-neutral so adding a cloud or service never touches the core.
 - Python >= 3.11, supported on Linux, macOS and Windows; non-ASCII output must not
   crash on any console encoding.
 - License: Apache-2.0. Copyright: Wilson Vargas Martínez.
-- The public repository carries no tool-specific or agent-specific artefacts.
+- The repository only contains files that belong to the project itself.
 - Accessibility is required for UI: keyboard operable, respects reduced motion,
   reduced transparency and increased contrast, no content injected as markup.
 
