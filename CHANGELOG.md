@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Plain-language "in simple terms" explanation and official-documentation links on every diagnosis (`explanation`, `references`).
+- Styled, self-contained, print/OCR-friendly HTML report (`--format html`), JUnit XML (`--format junit`) and `--lang es`.
+- Report downloads in the web UI; reusable GitHub Action (`action.yml`) with a smoke test; Azure Pipelines step template.
+- `docs/`: research and sources, usage guide, CI integrations (EN/ES).
 - Local web UI (`kagenagare ui`): guided command builder for AWS, Azure and GCP, EN/ES, light/dark.
 - GCP Dataflow: reads the REST `jobMessages` response; CLI reads UTF-16 input (Windows PowerShell 5.1).
 - Bilingual README and CONTRIBUTING, banner, logo, `.editorconfig`.

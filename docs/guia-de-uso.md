@@ -87,18 +87,28 @@ También puedes encadenar sin guardar archivo: `aws glue get-job-runs --job-name
 - **cause**: las razones probables. **action**: qué revisar o hacer, en orden.
 - `--format markdown` añade la evidencia, listo para pegar en un ticket; `--format json` es para scripts.
 
-## 6. Códigos de salida
+## 6. Descargar un informe
+
+En la página web, pulsa **Informe (HTML)**, **Markdown**, **JSON** o **JUnit (CI)** debajo del resumen. Por línea de comandos:
+
+```bash
+kagenagare diagnose runs.json --format html --lang es > informe.html
+```
+
+Abre `informe.html` en tu navegador: es un solo archivo con una tabla resumen y una tarjeta por ejecución fallida (qué significa en palabras sencillas, qué hacer ahora en pasos numerados, por qué probablemente pasó y enlaces a la documentación oficial con la dirección impresa). Pulsa **Ctrl+P** y elige *Guardar como PDF* para obtener un PDF; el diseño de impresión es negro sobre blanco para que se lea bien en papel y con OCR. Con `--lang en` sale en inglés.
+
+## 7. Códigos de salida
 
 `0` nada falló · `1` hay fallos y se diagnosticaron · `2` entrada inválida (archivo ilegible, JSON inválido, nube no detectada). Usa `--cloud aws|azure|gcp` si la detección falla.
 
-## 7. Privacidad en un minuto
+## 8. Privacidad en un minuto
 
 - Por defecto nada sale de tu equipo; Kagenagare nunca llama a una API de nube.
 - Secretos, correos, IPs e IDs de cuenta se ocultan en toda salida. Previsualiza con `kagenagare redact archivo.txt`.
 - `--llm` es opcional y envía **solo el texto del error ya enmascarado** (más nube, servicio, nombre del pipeline y estado, que no se enmascaran) a la API de Anthropic, con tu `ANTHROPIC_API_KEY`. Si los nombres de tus pipelines son sensibles, no lo uses.
 - El enmascarado es por patrones y no es perfecto; revisa antes de compartir un informe fuera de tu organización.
 
-## 8. Cuando algo sale mal
+## 9. Cuando algo sale mal
 
 | Mensaje o síntoma | Qué hacer |
 | --- | --- |
@@ -109,6 +119,6 @@ También puedes encadenar sin guardar archivo: `aws glue get-job-runs --job-name
 | La página no se abre | Ejecuta `kagenagare ui --no-open` y abre la dirección que imprime. Usa `--port` si el 8765 está ocupado. |
 | El botón Copiar no hace nada | El navegador bloqueó el portapapeles; la página muestra "Pulsa Ctrl+C" con el comando seleccionado. |
 
-## 9. Automatizarlo
+## 10. Automatizarlo
 
 Mira [integrations.md](integrations.md) (en inglés) para ejemplos con Azure DevOps y GitHub Actions. Fuentes de cada comando: [investigacion.md](investigacion.md).

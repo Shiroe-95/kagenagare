@@ -88,18 +88,28 @@ You can also pipe instead of saving a file: `aws glue get-job-runs --job-name my
 - **cause**: the likely reasons. **action**: what to check or do next, in order.
 - `--format markdown` adds the matched evidence, ready to paste in a ticket; `--format json` is for scripts.
 
-## 6. Exit codes
+## 6. Download a report
+
+In the web page, press **Report (HTML)**, **Markdown**, **JSON** or **JUnit (CI)** under the summary. On the command line:
+
+```bash
+kagenagare diagnose runs.json --format html --lang en > report.html
+```
+
+Open `report.html` in your browser: it is a single file with a summary table and one card per failed run (what it means in simple terms, what to do now as numbered steps, why it probably happened, and links to the official documentation with the address printed). Press **Ctrl+P** and choose *Save as PDF* for a PDF; the print layout is plain black on white so it stays legible on paper and for OCR. Use `--lang es` for Spanish.
+
+## 7. Exit codes
 
 `0` nothing failed · `1` failures found and diagnosed · `2` bad input (unreadable file, invalid JSON, cloud not detected). Use `--cloud aws|azure|gcp` if detection fails.
 
-## 7. Privacy in one minute
+## 8. Privacy in one minute
 
 - Nothing leaves your computer by default; Kagenagare never calls a cloud API.
 - Secrets, emails, IPs and account IDs are masked in every output. Preview with `kagenagare redact file.txt`.
 - `--llm` is optional and sends **only masked error text** (plus cloud, service, pipeline name and status, which are not masked) to the Anthropic API, using your `ANTHROPIC_API_KEY`. If pipeline names are sensitive, do not use it.
 - Masking is pattern-based and not perfect; check before sharing a report outside your organisation.
 
-## 8. When something goes wrong
+## 9. When something goes wrong
 
 | Message or symptom | What to do |
 | --- | --- |
@@ -110,6 +120,6 @@ You can also pipe instead of saving a file: `aws glue get-job-runs --job-name my
 | The page does not open | Run `kagenagare ui --no-open` and open the address it prints. Use `--port` if 8765 is taken. |
 | Copy button does nothing | Your browser blocked the clipboard; the page then shows "Press Ctrl+C" with the command selected. |
 
-## 9. Automating it
+## 10. Automating it
 
 See [integrations.md](integrations.md) for Azure DevOps and GitHub Actions examples. Sources for every command: [research.md](research.md).

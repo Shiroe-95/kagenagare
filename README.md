@@ -198,9 +198,13 @@ The easiest way to get the exact command for your job is the [local web UI](#the
 | ---------- | ------------------- | ------------------------------------------------------------------------- |
 | `text`     | default             | One block per failed run: category, confidence, summary, causes, actions. |
 | `markdown` | `--format markdown` | Same, plus the matched evidence; ready to paste into a ticket or PR.      |
-| `json`     | `--format json`     | List of objects with `event`, `category`, `confidence`, `summary`, `likely_causes`, `suggested_actions`, `evidence`, `source` and `ai_analysis`. |
+| `json`     | `--format json`     | List of objects with `event`, `category`, `confidence`, `summary`, `likely_causes`, `suggested_actions`, `evidence`, `source`, `ai_analysis`, `explanation` and `references`. |
+| `html`     | `--format html`     | A styled, self-contained report (no scripts, no external files) built to read on screen, print or scan: summary table, plain-language explanation, numbered steps and official documentation links with the URL printed. Open it and press Ctrl+P to save a PDF. |
+| `junit`    | `--format junit`    | JUnit XML, one failed test case per failed run, for Azure DevOps, GitHub, GitLab and other test panels. |
 
-All three formats pass through the redactor before they are printed. `source` is `rules`, or
+`--lang es` writes the explanations in Spanish in any format. Every failure also carries a short **"in simple terms"** explanation and links to the relevant **official vendor documentation** (checked to exist; see [docs/research.md](docs/research.md)). The web UI offers the same reports as one-click downloads.
+
+All formats pass through the redactor before they are printed. `source` is `rules`, or
 `rules+llm` when an AI analysis was added for that run.
 
 ## Exit codes

@@ -95,6 +95,17 @@ aws glue get-job-runs --job-name orders-etl | kagenagare diagnose -
 
 Los comandos para Azure y GCP, los formatos de salida, los códigos de salida y las categorías están en el [README en inglés](README.md#producing-the-input).
 
+## Informes y sugerencias
+
+Cada fallo trae una explicación **en palabras sencillas** y enlaces a la **documentación oficial** de la nube (comprobados). Puedes descargar el informe desde la página web o por línea de comandos:
+
+```bash
+kagenagare diagnose runs.json --format html --lang es > informe.html   # tarjetas con estilo; Ctrl+P para PDF
+kagenagare diagnose runs.json --format junit > junit.xml               # paneles de pruebas de CI
+```
+
+El HTML es un solo archivo, sin scripts ni recursos externos, en negro sobre blanco al imprimir para que se lea bien en papel y con OCR. Para automatizarlo hay una GitHub Action (`action.yml`) y una plantilla de Azure Pipelines: [docs/integrations.md](docs/integrations.md).
+
 ## Privacidad
 
 - **Solo lectura y sin conexión por defecto:** nunca llama a una API de nube; solo analiza lo que le entregas.

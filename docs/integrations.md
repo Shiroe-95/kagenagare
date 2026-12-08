@@ -8,7 +8,7 @@ Kagenagare is a plain command-line tool that reads JSON from a file or stdin and
 | `1` | Failed runs found and diagnosed | Publish the report; fail or warn, your choice |
 | `2` | Bad input (unreadable file, invalid JSON, cloud not detected) | Fail the step: the check itself is broken |
 
-> **Status of these examples.** The Kagenagare side (commands, exit codes, markdown report) was run locally. The pipeline YAML below was written from the vendors' documentation and **has not been run on a live Azure DevOps or GitHub account**. Treat it as a starting point and test it on a non-production pipeline first.
+> **Status of these examples.** The Kagenagare side (commands, exit codes, reports) was run locally and the GitHub Action is tested on a real GitHub runner. The inline Azure DevOps and GitHub YAML below, and the Azure template, were written from the vendors' documentation and **have not been run on a live Azure DevOps organisation**. Treat it as a starting point and test it on a non-production pipeline first.
 
 ## Azure DevOps Pipelines (scheduled check of Data Factory)
 
@@ -104,14 +104,48 @@ jobs:
 
 Action versions change; pin them to the current release (ideally by commit SHA) when you adopt this.
 
+## Ready-made pieces in this repository
+
+**GitHub Action** (`action.yml` at the repository root). It installs Kagenagare, writes the report file and adds a Markdown summary to the job:
+
+```yaml
+- uses: Shiroe-95/kagenagare@main     # pin a release tag or commit SHA once releases exist
+  with:
+    file: runs.json                   # the JSON your cloud CLI step wrote
+    lang: en                          # or es
+    report-path: kagenagare-report.html
+    fail-on-findings: "false"         # "true" fails the step when failed runs are found
+```
+
+Outputs: `exit-code` (0/1/2) and `report-path`. This action runs in the repository's own CI (`.github/workflows/action-smoke.yml`) on every change, so it is tested on a real GitHub runner.
+
+**Azure Pipelines step template** (`integrations/azure-devops/kagenagare.yml`). It installs Kagenagare, publishes the HTML report as a pipeline artifact, shows the Markdown report on the run summary page and sends the JUnit file to the **Tests** tab:
+
+```yaml
+resources:
+  repositories:
+    - repository: kagenagare
+      type: github
+      name: Shiroe-95/kagenagare
+      endpoint: <your GitHub service connection>
+
+steps:
+  # ...a step that writes runs.json with the az CLI...
+  - template: integrations/azure-devops/kagenagare.yml@kagenagare
+    parameters:
+      file: runs.json
+```
+
+The template has **not** been run on a live Azure DevOps organisation (there is no free way to do that in this repository's CI). Test it on a non-production pipeline first.
+
 ## Other tools
 
 Any runner works the same way: fetch the JSON with the cloud CLI, run `kagenagare diagnose FILE` (or pipe into `kagenagare diagnose -`), and act on the exit code. For AWS Glue, `aws glue get-job-runs --job-name <job> --max-items 50`; for Dataflow, see the README for the `jobMessages` call.
 
 ## Ideas, not built yet
 
-- A ready-made GitHub Action and an Azure DevOps task that wrap the steps above.
-- SARIF or JUnit output for native test/alert panels.
+- A packaged Azure DevOps extension (Marketplace task) instead of a step template.
 - Posting the report to a chat or ticket system.
+- SARIF output: it describes findings at file and line locations, which a failed pipeline run does not have, so JUnit is used instead. Open an issue if you have a concrete need.
 
 If one of these matters to you, open an issue describing your pipeline.
