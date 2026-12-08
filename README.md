@@ -1,6 +1,276 @@
 # Kagenagare (影流)
 
-Cross-cloud data pipeline failure diagnosis for AWS, Azure and GCP.
-Read-only, offline-first, optional AI analysis on redacted text.
+Cross-cloud triage for failed data pipeline runs on **AWS Glue**, **Azure Data Factory**
+and **GCP Dataflow**.
 
-> Work in progress. See `kagenagare diagnose --help`.
+Kagenagare reads the JSON that the cloud CLIs already produce, picks out the failed runs,
+classifies each failure into a common category (permissions, out of memory, schema drift,
+quota, network, ...) and tells you the likely causes and the next things to check. It is a
+small Python CLI with **zero runtime dependencies**.
+
+- **Read-only.** It never calls a cloud API. You fetch the run data with your own CLI and
+  credentials; Kagenagare only parses what you give it.
+- **Offline by default.** The rule-based classifier runs locally with no network access.
+- **Privacy-first.** Secrets and PII are masked in every report. The optional `--llm` mode
+  sends only redacted error text (plus a few non-secret fields, listed below) to an LLM API.
+
+> Status: alpha (0.1.0). The input formats and categories may still change.
+
+## Why
+
+Most data teams run pipelines on more than one cloud, or inherit one cloud's pipelines and
+another cloud's on-call rotation. Each provider ships its own monitoring and troubleshooting
+tools, but they only understand their own service, and their error text looks different for
+the same underlying problem: an AWS `AccessDeniedException`, an Azure
+`AuthorizationFailed` and a GCP `PERMISSION_DENIED` are the same class of failure.
+
+There is no small, open, vendor-neutral tool that takes failed runs from several clouds and
+triages them into one vocabulary. Kagenagare aims to fill that gap: one command, one set of
+categories, one report format, regardless of where the pipeline ran.
+
+### The name
+
+影流 (*kage-nagare*) is Japanese-inspired and means roughly "shadow flow": the part of a data
+flow you do not see until it fails. The tool follows that shadow back to a probable cause.
+
+## Install
+
+Kagenagare is **not on PyPI yet**. Install it straight from GitHub (Python 3.11 or newer):
+
+```bash
+# with uv
+uv tool install git+https://github.com/Shiroe-95/kagenagare
+
+# or with pipx
+pipx install git+https://github.com/Shiroe-95/kagenagare
+```
+
+Or run it from a clone without installing anything globally:
+
+```bash
+git clone https://github.com/Shiroe-95/kagenagare
+cd kagenagare
+uv run kagenagare --version
+```
+
+## Quick start
+
+The repository ships three sample inputs in `tests/fixtures/`, one per cloud. From a clone:
+
+```bash
+uv run kagenagare diagnose tests/fixtures/aws_glue_failed.json
+uv run kagenagare diagnose tests/fixtures/azure_adf_failed.json --format markdown
+uv run kagenagare diagnose tests/fixtures/gcp_dataflow_failed.json --format json
+```
+
+Output for the AWS Glue sample (two of its three runs failed; the succeeded run is skipped):
+
+```text
+[AWS/glue] orders-etl  run=jr_111  FAILED
+  category : permission_denied (90%, rules)
+  summary  : AWS glue 'orders-etl' failed: permission_denied.
+  cause    : The run identity lacks permission on a resource it touches (bucket, table, key, secret).
+  cause    : A role, policy, RBAC assignment or service-account binding changed or expired.
+  action   : Identify the principal that ran the job and the exact resource/action denied.
+  action   : Grant least-privilege access (or fix the trust/assume-role chain) and re-run.
+  action   : Check recent IAM / RBAC / org-policy changes in the audit log.
+
+[AWS/glue] events-etl  run=jr_113  FAILED
+  category : out_of_memory (90%, rules)
+  summary  : AWS glue 'events-etl' failed: out_of_memory.
+  cause    : Executors/workers ran out of memory (skewed partition, large shuffle, collect, wide join).
+  action   : Check for data skew and oversized partitions; repartition or salt hot keys.
+  action   : Increase worker/executor memory or worker type, or reduce shuffle partition size.
+  action   : Avoid collect()/toPandas() on large datasets.
+```
+
+The sample error text contains a fake AWS access key ID, an email address and an AWS
+account ID; none of them appear in the report.
+
+## Usage
+
+```text
+kagenagare diagnose FILE [--cloud {aws,azure,gcp}] [--format {text,markdown,json}]
+                         [--llm] [--model MODEL]
+kagenagare redact FILE
+kagenagare --version
+```
+
+- `FILE` is a path, or `-` to read from stdin. UTF-8 with or without a BOM is accepted.
+- `--cloud` forces the input format. By default the cloud is detected from the JSON shape.
+- `--format` selects the report format (default `text`).
+- `--llm` and `--model` enable the optional AI analysis (see [Privacy model](#privacy-model)).
+
+You can pipe a cloud CLI straight into it:
+
+```bash
+aws glue get-job-runs --job-name orders-etl | kagenagare diagnose -
+```
+
+## Producing the input
+
+Kagenagare does not fetch anything; run the provider CLI yourself with your usual
+credentials and pass the JSON output in. These are the shapes the connectors understand.
+
+### AWS Glue
+
+```bash
+aws glue get-job-runs --job-name <job> > glue.json
+```
+
+Both `get-job-runs` (a `JobRuns` list) and `get-job-run` (a single `JobRun` object) are
+accepted. Runs in state `FAILED`, `ERROR`, `TIMEOUT` or `STOPPED` are diagnosed; the message
+comes from `ErrorMessage`.
+
+### Azure Data Factory
+
+```bash
+az datafactory pipeline-run query-by-factory \
+  --resource-group <rg> --factory-name <factory> \
+  --last-updated-after <ISO-8601 time> --last-updated-before <ISO-8601 time> > adf.json
+```
+
+This needs the `datafactory` extension for the Azure CLI. Flag names can differ between
+extension versions, so confirm them with `az datafactory pipeline-run query-by-factory --help`. The connector accepts an object with a `value` list (what the query
+commands return), a single run object, or a bare list. Pipeline runs and activity runs (items
+with `activityRunId`, as returned by `az datafactory activity-run query-by-pipeline-run`) are
+both understood. Status `Failed`, `Cancelled`, `Canceling` or `TimedOut` counts as a failure;
+the message comes from `error.message` or `message`.
+
+### GCP Dataflow
+
+```bash
+gcloud dataflow jobs describe <job-id> --region <region> --format=json > dataflow.json
+```
+
+A single job object, a list of jobs, or an object with a `jobs` list is accepted. Jobs in
+`JOB_STATE_FAILED`, `JOB_STATE_CANCELLED` or `JOB_STATE_UPDATED` are diagnosed.
+
+Note: the job description alone usually does not contain the error text. The connector reads
+the error from an optional `messages` list on the job (entries with `messageImportance` of
+`JOB_MESSAGE_ERROR` or `JOB_MESSAGE_WARNING` and a `messageText`), falling back to
+`statusMessage`. To get a useful diagnosis, add the job's error messages to the JSON under
+`messages`, as in `tests/fixtures/gcp_dataflow_failed.json`. The Dataflow job messages API
+returns entries in that shape; how you export them depends on your tooling (check
+`gcloud dataflow --help` for what your SDK version offers). Without error text the
+failure is reported as `unknown`.
+
+## Output formats
+
+| Format     | Flag                | Contents                                                                  |
+| ---------- | ------------------- | ------------------------------------------------------------------------- |
+| `text`     | default             | One block per failed run: category, confidence, summary, causes, actions. |
+| `markdown` | `--format markdown` | Same, plus the matched evidence; ready to paste into a ticket or PR.      |
+| `json`     | `--format json`     | List of objects with `event`, `category`, `confidence`, `summary`, `likely_causes`, `suggested_actions`, `evidence`, `source` and `ai_analysis`. |
+
+All three formats pass through the redactor before they are printed. `source` is `rules`, or
+`rules+llm` when an AI analysis was added for that run.
+
+## Exit codes
+
+| Code | Meaning                                                                                  |
+| ---- | ---------------------------------------------------------------------------------------- |
+| `0`  | No failed runs found in the input (also the normal result of `kagenagare redact`).        |
+| `1`  | At least one failed run was found and diagnosed. Handy for failing a CI step.            |
+| `2`  | Input error: unreadable file, invalid JSON, cloud not detected, or invalid arguments.     |
+
+A failed `--llm` call does not change the exit code; it prints a warning on stderr and the
+rule-based diagnosis is still reported.
+
+## Categories
+
+Each failure is matched against regular-expression rules over the error code and message.
+The highest-weight matching category wins; when several categories match with similar
+weight, confidence is lowered and the others are listed as evidence.
+
+| Category                  | Typical signals                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------- |
+| `permission_denied`       | access denied, unauthorized, forbidden, 403, `AuthorizationFailed`, IAM denied  |
+| `out_of_memory`           | `OutOfMemoryError`, Java heap space, container killed for memory, exit code 137 |
+| `schema_mismatch`         | column not found / cannot be resolved, type mismatch, incompatible schema       |
+| `timeout`                 | timed out, deadline exceeded, heartbeat, stuck                                   |
+| `throttling_or_quota`     | throttling, rate exceeded, 429, quota, `RESOURCE_EXHAUSTED`, concurrent limit    |
+| `network_or_connectivity` | connection refused/reset, `UnknownHost`, TLS handshake, VPC, private link, socket |
+| `missing_resource`        | `NoSuchKey`, `NoSuchBucket`, not found, 404, path or table does not exist       |
+| `data_quality`            | null constraint, duplicates, malformed or corrupt records, parse errors         |
+| `configuration_error`     | invalid or missing parameter, unsupported, version mismatch, `ModuleNotFound`   |
+| `unknown`                 | nothing matched; reported with low confidence (20%)                             |
+
+Confidence is a heuristic between 0 and 1, not a probability. The full rule set lives in
+`src/kagenagare/classify.py`.
+
+## Privacy model
+
+Run logs often contain account IDs, keys, connection strings and email addresses.
+Kagenagare treats everything it prints or sends as sensitive.
+
+**What is redacted** (best-effort, regular-expression based, in `src/kagenagare/redact.py`):
+
+- PEM private key blocks, JWTs, bearer tokens
+- AWS access key IDs (`AKIA...`, `ASIA...`) and `aws_secret_access_key` / `secret_access_key` values
+- `AccountKey=`, `SharedAccessKey=`, `Password=`, `Pwd=`, `client_secret=` values
+  (Azure-style connection strings)
+- URL query values for `sig`, `sv`, `se`, `token`, `access_token`, `api_key` (SAS URLs, signed URLs)
+- GCP API keys (`AIza...`), GitHub tokens (`ghp_...` and similar), `sk-...` style API keys
+- The 12-digit account ID inside AWS ARNs (the rest of the ARN is kept)
+- Email addresses and IPv4 addresses
+- Azure subscription IDs inside `/subscriptions/<guid>` resource paths
+
+**Where redaction applies:** every report format (`text`, `markdown`, `json`), the evidence
+snippets, and the error text sent by `--llm`.
+
+**What `--llm` sends.** Without `--llm`, nothing leaves your machine. With `--llm`, Kagenagare
+makes one HTTPS request per failed run to the Anthropic Messages API (the current provider),
+using the `ANTHROPIC_API_KEY` environment variable. Each request contains:
+
+- the cloud, service, pipeline name, run status and activity name (these are **not** redacted)
+- the rule-based category and confidence
+- the error code and message, **redacted** and truncated to 4000 characters
+
+Run IDs, start times and the rest of the input JSON are not sent. The model can be set with
+`--model` or the `KAGENAGARE_MODEL` environment variable; otherwise a built-in default is
+used. AI output is labelled in the report and should be verified before acting on it.
+
+**Preview what would be sent.** `kagenagare redact` applies the same redaction to any text
+file (or stdin) and prints the result:
+
+```bash
+kagenagare redact error.txt
+echo "AccountKey=abc123 from 10.1.2.3 role arn:aws:iam::123456789012:role/etl" | kagenagare redact -
+# AccountKey=[REDACTED] from [REDACTED_IP] role arn:aws:iam::[ACCOUNT]:role/etl
+```
+
+Redaction is pattern-based and cannot recognise every secret format or every piece of
+personal data. If your pipeline names themselves are sensitive, or your errors contain
+secrets in an unusual format, do not use `--llm`. If you find a secret that gets through,
+please report it privately (see [SECURITY.md](SECURITY.md)).
+
+## Troubleshooting
+
+- **`Could not detect the cloud from the input`**: the JSON does not match any of the shapes
+  above. Pass `--cloud aws|azure|gcp` to force a connector.
+- **`UnicodeEncodeError` on Windows** when output is redirected or piped (the help text
+  contains 影流): set `PYTHONIOENCODING=utf-8` for that shell.
+
+## Roadmap
+
+Planned, **not implemented yet**:
+
+- Live, read-only cloud connectors that fetch failed runs directly with your credentials
+- An MCP server so AI assistants and agents can call the diagnosis as a tool
+- A small web UI for browsing reports
+- More services and richer rules, contributed by people who run them
+- Publishing to PyPI
+
+Ideas and use cases are welcome in [issues](https://github.com/Shiroe-95/kagenagare/issues).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Adding a classifier rule or a connector is a
+small, self-contained change. Please also read the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+Copyright 2026 Wilson Vargas Martínez.
+
+Licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE).
