@@ -8,8 +8,21 @@ from .models import Diagnosis
 from .redact import redact
 
 
+def _redact_obj(obj: object) -> object:
+    if isinstance(obj, str):
+        return redact(obj)
+    if isinstance(obj, dict):
+        return {_redact_obj(k): _redact_obj(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_redact_obj(v) for v in obj]
+    return obj
+
+
 def to_json(diagnoses: list[Diagnosis]) -> str:
-    return redact(json.dumps([d.to_dict() for d in diagnoses], indent=2, ensure_ascii=False))
+    # Redact each string BEFORE serializing: redacting the serialized text sees
+    # escaped quotes (\") and can both miss secrets and produce invalid JSON.
+    # ASCII-only output stays valid JSON on any console encoding.
+    return json.dumps(_redact_obj([d.to_dict() for d in diagnoses]), indent=2, ensure_ascii=True)
 
 
 def to_markdown(diagnoses: list[Diagnosis]) -> str:
