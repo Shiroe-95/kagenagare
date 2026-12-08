@@ -6,6 +6,7 @@ import json
 
 from .models import Diagnosis
 from .redact import redact
+from .report_html import to_html, to_junit
 
 
 def _redact_obj(obj: object) -> object:
@@ -18,14 +19,14 @@ def _redact_obj(obj: object) -> object:
     return obj
 
 
-def to_json(diagnoses: list[Diagnosis]) -> str:
+def to_json(diagnoses: list[Diagnosis], lang: str = "en") -> str:
     # Redact each string BEFORE serializing: redacting the serialized text sees
     # escaped quotes (\") and can both miss secrets and produce invalid JSON.
     # ASCII-only output stays valid JSON on any console encoding.
     return json.dumps(_redact_obj([d.to_dict() for d in diagnoses]), indent=2, ensure_ascii=True)
 
 
-def to_markdown(diagnoses: list[Diagnosis]) -> str:
+def to_markdown(diagnoses: list[Diagnosis], lang: str = "en") -> str:
     if not diagnoses:
         return "# Kagenagare report\n\nNo failed runs found in the input.\n"
     out = ["# Kagenagare report", ""]
@@ -37,12 +38,19 @@ def to_markdown(diagnoses: list[Diagnosis]) -> str:
             f"- Category: **{d.category.value}** (confidence {d.confidence:.0%}, source: {d.source})",
             f"- Summary: {d.summary}",
             "",
+            *([f"> **In simple terms:** {d.explanation}", ""] if d.explanation else []),
             "**Likely causes**",
             *[f"- {c}" for c in d.likely_causes],
             "",
             "**Suggested actions**",
             *[f"- {a}" for a in d.suggested_actions],
         ]
+        if d.references:
+            out += [
+                "",
+                "**Official documentation**",
+                *[f"- [{r['title']}]({r['url']})" for r in d.references],
+            ]
         if d.evidence:
             out += ["", "**Evidence**", *[f"- `{x}`" for x in d.evidence]]
         if d.ai_analysis:
@@ -51,7 +59,7 @@ def to_markdown(diagnoses: list[Diagnosis]) -> str:
     return redact("\n".join(out))
 
 
-def to_text(diagnoses: list[Diagnosis]) -> str:
+def to_text(diagnoses: list[Diagnosis], lang: str = "en") -> str:
     if not diagnoses:
         return "No failed runs found in the input."
     blocks = []
@@ -71,3 +79,4 @@ def to_text(diagnoses: list[Diagnosis]) -> str:
 
 
 FORMATS = {"text": to_text, "markdown": to_markdown, "json": to_json}
+FORMATS.update({"html": to_html, "junit": to_junit})

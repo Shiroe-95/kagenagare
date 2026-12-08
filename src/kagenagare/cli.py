@@ -9,6 +9,7 @@ import sys
 from . import __version__
 from .classify import diagnose
 from .connectors import normalize
+from .i18n import localize
 from .llm import LLMError, analyze
 from .models import Cloud
 from .redact import redact
@@ -55,6 +56,7 @@ def _build_parser() -> argparse.ArgumentParser:
     d.add_argument("file", help="JSON file from the cloud CLI/API, or '-' for stdin")
     d.add_argument("--cloud", choices=[c.value for c in Cloud], help="force cloud (default: auto)")
     d.add_argument("--format", choices=sorted(FORMATS), default="text")
+    d.add_argument("--lang", choices=["en", "es"], default="en", help="language of explanations")
     d.add_argument(
         "--llm",
         action="store_true",
@@ -119,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
                 dx.source = "rules+llm"
             except LLMError as exc:
                 print(f"warning: {exc}", file=sys.stderr)
-    _write(FORMATS[args.format](diagnoses) + "\n")
+    _write(FORMATS[args.format](localize(diagnoses, args.lang), args.lang) + "\n")
     return 1 if diagnoses else 0  # non-zero when failures were found (CI-friendly)
 
 

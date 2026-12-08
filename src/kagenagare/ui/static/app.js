@@ -69,6 +69,9 @@ const I18N = {
     needFields: "Fill in the highlighted fields first", badChars: "That does not look valid for this field",
     ready: "Ready. Copy it, run it in your terminal, then drop the file below.",
     copy: "Copy", copied: "Copied ✓", copyHint: "Press Ctrl+C", again: "Analyse another file",
+    terms: "In simple terms", docs: "Read more in the official documentation", dlh: "Download the report",
+    dlHtml: "Report (HTML)", dlMd: "Markdown", dlJson: "JSON", dlJunit: "JUnit (CI)",
+    dlHint: "Open the HTML file and press Ctrl+P to save it as PDF.", dlFail: "Could not build the report.",
     dropBig: "Drop your file here, or click to choose", dropSmall: "The .json file you just created",
     paste: "Paste text instead", demo: "No file? Try a demo", diagnose: "Diagnose",
     privacy: "Private by design: everything stays on this computer.", release: "Release to analyse",
@@ -102,6 +105,9 @@ const I18N = {
     needFields: "Primero completa los campos resaltados", badChars: "Eso no parece válido para este campo",
     ready: "Listo. Cópialo, ejecútalo en tu terminal y suelta abajo el archivo.",
     copy: "Copiar", copied: "Copiado ✓", copyHint: "Pulsa Ctrl+C", again: "Analizar otro archivo",
+    terms: "En palabras sencillas", docs: "Para leer más: documentación oficial", dlh: "Descargar el informe",
+    dlHtml: "Informe (HTML)", dlMd: "Markdown", dlJson: "JSON", dlJunit: "JUnit (CI)",
+    dlHint: "Abre el archivo HTML y pulsa Ctrl+P para guardarlo como PDF.", dlFail: "No se pudo crear el informe.",
     dropBig: "Suelta tu archivo aquí, o haz clic para elegirlo", dropSmall: "El archivo .json que acabas de crear",
     paste: "Pegar texto en su lugar", demo: "¿Sin archivo? Prueba una demo", diagnose: "Diagnosticar",
     privacy: "Privado por diseño: todo se queda en este equipo.", release: "Suelta para analizar",
@@ -133,7 +139,7 @@ const store = {
 };
 let lang = store.get("lang", (navigator.language || "en").toLowerCase().startsWith("es") ? "es" : "en");
 let cloud = "aws";
-let last = null;
+let last = null, lastRaw = "";
 const t = () => I18N[lang];
 
 function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
@@ -145,7 +151,7 @@ function applyLang() {
   $("#settings-btn").setAttribute("aria-label", t().settings);
   document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
   if ($("#fields")) renderFields();
-  if (last) render(last);
+  if (last && lastRaw) refetch();
 }
 const mq = matchMedia("(prefers-color-scheme: dark)");
 function applyTheme(mode) {
@@ -283,7 +289,15 @@ async function readFile(f) {
 const status = $("#status");
 function setStatus(msg, isError = false) { status.textContent = msg; status.classList.toggle("error", isError); }
 
+async function refetch() {
+  try {
+    const res = await fetch(`/api/diagnose?lang=${lang}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: lastRaw });
+    if (res.ok) { last = await res.json(); render(last); }
+  } catch { /* keep the current results */ }
+}
+
 async function diagnoseText(text) {
+  lastRaw = text;
   setStatus(t().working); $("#results").replaceChildren(); $("#summary").replaceChildren();
   try {
     const res = await fetch(`/api/diagnose?lang=${lang}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: text });
@@ -312,6 +326,14 @@ function render(data) {
     Object.entries(counts).forEach(([k, n]) => { const c = el("span", "chip", `${t().cat[k] || k}${n > 1 ? " × " + n : ""}`); c.style.setProperty("--c", COLOR[k] || "var(--ink-2)"); tags.append(c); });
     box.append(tags);
   }
+  if (data.length) {
+    const dl = el("div", "dl"); dl.append(el("strong", "", t().dlh));
+    [["html", "dlHtml", "html"], ["markdown", "dlMd", "md"], ["json", "dlJson", "json"], ["junit", "dlJunit", "xml"]].forEach(([fmt, key, ext]) => {
+      const b = el("button", "btn small", t()[key]); b.type = "button";
+      b.addEventListener("click", () => downloadReport(fmt, ext, b)); dl.append(b);
+    });
+    box.append(dl, el("p", "note", t().dlHint));
+  }
   const again = el("button", "btn", t().again); again.type = "button";
   again.addEventListener("click", reset); box.append(again);
   sum.append(box);
@@ -325,11 +347,32 @@ function render(data) {
     body.append(el("h3", "", e.pipeline));
     body.append(el("div", "meta", [e.cloud.toUpperCase(), e.service, e.status, e.started_at].filter(Boolean).join(" · ")));
     head.append(body); card.append(head);
+    if (d.explanation) { const ex = el("div", "terms"); ex.append(el("strong", "", t().terms + ": "), document.createTextNode(d.explanation)); card.append(ex); }
     const todo = el("div"); todo.append(el("h4", "todo-h", t().todo), list(d.suggested_actions, "todo")); card.append(todo);
     const why = el("details", "more"); why.append(el("summary", "", t().why), list(d.likely_causes)); card.append(why);
+    if (d.references && d.references.length) {
+      const docs = el("details", "more"), ul = el("ul");
+      d.references.filter((r) => /^https:\/\//.test(r.url)).forEach((r) => {
+        const li = el("li"), a = el("a", "", r.title); a.href = r.url; a.target = "_blank"; a.rel = "noopener noreferrer"; li.append(a); ul.append(li);
+      });
+      docs.append(el("summary", "", t().docs), ul); card.append(docs);
+    }
     if (e.message) { const tech = el("details", "more"); tech.append(el("summary", "", t().tech), el("pre", "", e.message)); card.append(tech); }
     out.append(card);
   });
+}
+
+async function downloadReport(fmt, ext, btn) {
+  const label = btn.textContent; btn.setAttribute("aria-disabled", "true");
+  try {
+    const res = await fetch(`/api/report?format=${fmt}&lang=${lang}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: lastRaw });
+    if (!res.ok) throw new Error(String(res.status));
+    const url = URL.createObjectURL(await res.blob()), a = document.createElement("a");
+    a.href = url; a.download = `kagenagare-report.${ext}`; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    btn.textContent = t().copied;
+  } catch { btn.textContent = t().dlFail; }
+  setTimeout(() => { btn.textContent = label; btn.removeAttribute("aria-disabled"); }, 1800);
 }
 
 function reset() {
