@@ -1,0 +1,60 @@
+"""Render diagnoses as text, Markdown or JSON. Output is always redacted."""
+
+from __future__ import annotations
+
+import json
+
+from .models import Diagnosis
+from .redact import redact
+
+
+def to_json(diagnoses: list[Diagnosis]) -> str:
+    return redact(json.dumps([d.to_dict() for d in diagnoses], indent=2, ensure_ascii=False))
+
+
+def to_markdown(diagnoses: list[Diagnosis]) -> str:
+    if not diagnoses:
+        return "# Kagenagare report\n\nNo failed runs found in the input.\n"
+    out = ["# Kagenagare report", ""]
+    for d in diagnoses:
+        e = d.event
+        out += [
+            f"## {e.cloud.value.upper()} / {e.service} / {e.pipeline}",
+            f"- Run: `{e.run_id}`  Status: `{e.status}`  Started: `{e.started_at or 'unknown'}`",
+            f"- Category: **{d.category.value}** (confidence {d.confidence:.0%}, source: {d.source})",
+            f"- Summary: {d.summary}",
+            "",
+            "**Likely causes**",
+            *[f"- {c}" for c in d.likely_causes],
+            "",
+            "**Suggested actions**",
+            *[f"- {a}" for a in d.suggested_actions],
+        ]
+        if d.evidence:
+            out += ["", "**Evidence**", *[f"- `{x}`" for x in d.evidence]]
+        if d.ai_analysis:
+            out += ["", "**AI analysis (verify before acting)**", "", d.ai_analysis]
+        out.append("")
+    return redact("\n".join(out))
+
+
+def to_text(diagnoses: list[Diagnosis]) -> str:
+    if not diagnoses:
+        return "No failed runs found in the input."
+    blocks = []
+    for d in diagnoses:
+        e = d.event
+        lines = [
+            f"[{e.cloud.value.upper()}/{e.service}] {e.pipeline}  run={e.run_id}  {e.status}",
+            f"  category : {d.category.value} ({d.confidence:.0%}, {d.source})",
+            f"  summary  : {d.summary}",
+        ]
+        lines += [f"  cause    : {c}" for c in d.likely_causes]
+        lines += [f"  action   : {a}" for a in d.suggested_actions]
+        if d.ai_analysis:
+            lines += ["  ai       : " + d.ai_analysis.replace("\n", "\n             ")]
+        blocks.append("\n".join(lines))
+    return redact("\n\n".join(blocks))
+
+
+FORMATS = {"text": to_text, "markdown": to_markdown, "json": to_json}

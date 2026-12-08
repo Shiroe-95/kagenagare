@@ -1,0 +1,5 @@
+{"value": [
+ {"runId": "adf-1", "pipelineName": "copy_sales", "status": "Failed", "runStart": "2026-12-01T01:00:00Z",
+  "message": "Operation on target Copy_Sales failed: ErrorCode=UserErrorColumnNotFound, column 'region_code' does not exist in source schema mismatch"},
+ {"runId": "adf-2", "pipelineName": "copy_sales", "status": "Succeeded", "runStart": "2026-12-02T01:00:00Z"}
+]}

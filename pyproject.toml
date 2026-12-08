@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kagenagare"
+version = "0.1.0"
+description = "Kagenagare (影流): cross-cloud data pipeline failure diagnosis for AWS, Azure and GCP, with optional AI root-cause analysis. Read-only and privacy-first."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.11"
+authors = [{ name = "Wilson Vargas Martínez" }]
+keywords = ["data-engineering", "aws", "azure", "gcp", "etl", "observability", "llm", "pipeline", "root-cause-analysis"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: System :: Monitoring",
+]
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[project.scripts]
+kagenagare = "kagenagare.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Shiroe-95/kagenagare"
+Issues = "https://github.com/Shiroe-95/kagenagare/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kagenagare"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
