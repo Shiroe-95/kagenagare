@@ -19,6 +19,9 @@ from .report import FORMATS
 def _decode(raw: bytes) -> str:
     """Decode input bytes. Windows PowerShell 5.1 writes ``> file`` as UTF-16, so honour its BOM;
     otherwise UTF-8 (BOM tolerated). Undecodable bytes are replaced, never fatal."""
+    # UTF-32 LE shares the UTF-16 LE prefix, so check it first.
+    if raw.startswith((b"\xff\xfe\x00\x00", b"\x00\x00\xfe\xff")):
+        return raw.decode("utf-32", errors="replace")
     if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
         return raw.decode("utf-16", errors="replace")
     return raw.decode("utf-8-sig", errors="replace")

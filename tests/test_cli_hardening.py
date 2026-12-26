@@ -116,3 +116,19 @@ def test_cli_output_survives_non_utf8_console(monkeypatch, tmp_path):
 
     sys.stdout.flush()
     assert json.loads(buf.getvalue().decode("cp1252"))[0]["event"]["pipeline"] == "\u5f71\u6d41"
+
+
+@pytest.mark.parametrize("encoding", ["utf-32-le", "utf-32-be"])
+@pytest.mark.parametrize("source", ["file", "stdin"])
+def test_cli_utf32_with_bom(encoding, source, tmp_path, monkeypatch, capsys):
+    bom = b"\xff\xfe\x00\x00" if encoding == "utf-32-le" else b"\x00\x00\xfe\xff"
+    raw = bom + json.dumps(_GLUE).encode(encoding)
+    if source == "stdin":
+        _stdin(monkeypatch, raw)
+        path = "-"
+    else:
+        path = tmp_path / "run.json"
+        path.write_bytes(raw)
+        path = str(path)
+    assert cli.main(["diagnose", path]) == 1
+    assert "permission_denied" in capsys.readouterr().out
