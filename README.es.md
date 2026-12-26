@@ -101,6 +101,28 @@ kagenagare diagnose runs.json --format junit > junit.xml               # paneles
 
 El HTML es un solo archivo, sin scripts ni recursos externos, en negro sobre blanco al imprimir para que se lea bien en papel y con OCR. Para automatizarlo hay una GitHub Action (`action.yml`) y una plantilla de Azure Pipelines: [docs/integrations.md](docs/integrations.md).
 
+## Usarlo desde un asistente de IA (MCP)
+
+`kagenagare mcp` es un servidor [Model Context Protocol](https://modelcontextprotocol.io/) por
+stdio, para que un asistente pida el diagnóstico por sí mismo. En Claude Code:
+
+```bash
+claude mcp add kagenagare -- kagenagare mcp
+```
+
+En clientes que se configuran con un archivo JSON suele ser:
+
+```json
+{ "mcpServers": { "kagenagare": { "command": "kagenagare", "args": ["mcp"] } } }
+```
+
+Ofrece una sola herramienta de solo lectura, `diagnose_pipeline_failure`, que recibe la ruta del
+JSON exportado (`path`) o el texto (`content`), y opcionalmente `cloud` y `lang`. El servidor no
+hace llamadas de red ni usa `--llm`. Devuelve el mismo informe con secretos ocultos que
+`--format json`, y **tu asistente enviará ese informe a su propio proveedor de modelos**.
+Usa `path` cuando puedas: así el log sin filtrar se lee en tu equipo y no entra en la
+conversación. Con `content`, el asistente ya vio el texto original.
+
 ## Privacidad
 
 - Solo lectura y sin conexión por defecto: nunca llama a una API de nube; solo analiza lo que le entregas.
@@ -118,7 +140,7 @@ Cada comando, lista de estados y decisión de privacidad tiene una fuente públi
 
 ## Hoja de ruta
 
-Planeado, aún no implementado: conectores en vivo de solo lectura, un servidor MCP para asistentes de IA, más servicios y reglas aportadas por la comunidad, y publicación en PyPI.
+Planeado, aún no implementado: conectores en vivo de solo lectura, más servicios y reglas aportadas por la comunidad, y publicación en PyPI.
 
 ## Contribuir
 

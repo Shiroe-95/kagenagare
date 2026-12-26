@@ -122,6 +122,7 @@ kagenagare diagnose FILE [--cloud {aws,azure,gcp}] [--lang {en,es}]
                          [--llm] [--model MODEL]
 kagenagare redact FILE
 kagenagare ui [--port PORT] [--no-open]
+kagenagare mcp
 kagenagare --version
 ```
 
@@ -136,6 +137,29 @@ You can pipe a cloud CLI straight into it:
 ```bash
 aws glue get-job-runs --job-name orders-etl | kagenagare diagnose -
 ```
+
+## Use it from an AI assistant (MCP)
+
+`kagenagare mcp` is a [Model Context Protocol](https://modelcontextprotocol.io/) server over
+stdio, so an assistant can ask for a diagnosis itself. Register it with your client, for
+example Claude Code:
+
+```bash
+claude mcp add kagenagare -- kagenagare mcp
+```
+
+Clients configured with a JSON file usually take:
+
+```json
+{ "mcpServers": { "kagenagare": { "command": "kagenagare", "args": ["mcp"] } } }
+```
+
+It offers one read-only tool, `diagnose_pipeline_failure`, which takes the path of an exported
+JSON file (`path`) or the JSON text (`content`), plus optional `cloud` and `lang`. The server
+makes no network calls and never uses `--llm`. It returns the same redacted report as
+`--format json`, and **your assistant will send that report to its own model provider**.
+Prefer `path`: the raw log is then read on your computer and never enters the conversation.
+With `content`, the assistant has already seen the raw text.
 
 ## Producing the input
 
@@ -199,6 +223,8 @@ The easiest way to get the exact command for your job is the [local web UI](#the
 | `junit`    | `--format junit`    | JUnit XML, one failed test case per failed run, for Azure DevOps, GitHub, GitLab and other test panels. |
 
 `--lang es` writes the explanations in Spanish in any format. Every failure also carries a short "in simple terms" explanation and links to the relevant official vendor documentation (checked to exist; see [docs/research.md](docs/research.md)). The web UI offers the same reports as one-click downloads.
+
+The [MCP server](#use-it-from-an-ai-assistant-mcp) returns the `json` report.
 
 All formats pass through the redactor before they are printed. `source` is `rules`, or
 `rules+llm` when an AI analysis was added for that run.
@@ -301,7 +327,6 @@ Every command, status list and privacy decision maps to a public source (AWS, Mi
 Planned, not implemented yet:
 
 - Live, read-only cloud connectors that fetch failed runs directly with your credentials
-- An MCP server so AI assistants and agents can call the diagnosis as a tool
 - More services and richer rules, contributed by people who run them
 - Publishing to PyPI
 

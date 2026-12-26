@@ -1,4 +1,4 @@
-"""Command line interface: ``kagenagare diagnose|redact``."""
+"""Command line interface: ``kagenagare diagnose|redact|ui|mcp``."""
 
 from __future__ import annotations
 
@@ -71,6 +71,8 @@ def _build_parser() -> argparse.ArgumentParser:
     u.add_argument("--port", type=int, default=8765, help="port on 127.0.0.1 (default 8765)")
     u.add_argument("--no-open", action="store_true", help="do not open the browser automatically")
 
+    sub.add_parser("mcp", help="run an MCP server on stdin/stdout for AI assistants (offline)")
+
     r = sub.add_parser("redact", help="mask secrets/PII in a text file (preview what --llm sends)")
     r.add_argument("file", help="text file or '-' for stdin")
     return p
@@ -92,6 +94,11 @@ def main(argv: list[str] | None = None) -> int:
         from .ui import run  # lazy: keeps CLI start-up fast
 
         return run(port=args.port, open_browser=not args.no_open)
+
+    if args.cmd == "mcp":
+        from .mcp import serve  # lazy: keeps CLI start-up fast
+
+        return serve()
 
     if args.cmd == "redact":
         try:

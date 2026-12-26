@@ -39,7 +39,8 @@ Please make sure `ruff check` and `pytest` both pass before opening a pull reque
 
 ```text
 src/kagenagare/
-  cli.py          argparse entry point (diagnose, redact)
+  cli.py          argparse entry point (diagnose, redact, ui, mcp)
+  mcp.py          MCP server over stdio
   models.py       Cloud, Category, FailureEvent, Diagnosis
   connectors/     one module per supported service; normalize cloud JSON to FailureEvent
   classify.py     rule engine (RULES) -> Diagnosis
