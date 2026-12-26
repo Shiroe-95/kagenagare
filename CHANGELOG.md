@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- CLI accepts BOM-marked UTF-32 (LE/BE) input from files or stdin for diagnose and redact.
 - Plain-language "in simple terms" explanation and official-documentation links on every diagnosis (`explanation`, `references`).
 - Styled, self-contained, print/OCR-friendly HTML report (`--format html`), JUnit XML (`--format junit`) and `--lang es`.
 - Report downloads in the web UI; reusable GitHub Action (`action.yml`) with a smoke test; Azure Pipelines step template.
