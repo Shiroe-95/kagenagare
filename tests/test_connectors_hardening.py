@@ -126,12 +126,14 @@ def test_huge_message_is_processed_quickly():
         assert "SECRET123" not in out
     assert time.perf_counter() - t < 5.0
 
-@pytest.mark.parametrize("state,failed", [("FAILED", True), ("TIMEOUT", True), ("SUCCEEDED", False)])
+
+@pytest.mark.parametrize(
+    "state,failed", [("FAILED", True), ("TIMEOUT", True), ("SUCCEEDED", False)]
+)
 def test_glue_eventbridge_state(state, failed):
-    detail = dict(jobName="demo", jobRunId="jr_1", state=state, message="AccessDenied")
+    detail = {"jobName": "demo", "jobRunId": "jr_1", "state": state, "message": "AccessDenied"}
     event = {"source": "aws.glue", "detail-type": "Glue Job State Change", "detail": detail}
     out = normalize(event)
     assert bool(out) is failed
     if failed:
         assert (out[0].pipeline, out[0].run_id, out[0].message) == ("demo", "jr_1", "AccessDenied")
-        

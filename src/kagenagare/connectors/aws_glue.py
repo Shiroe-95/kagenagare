@@ -24,12 +24,14 @@ def _eventbridge_detail(data: object) -> dict | None:
 def _runs(data: object) -> list[dict]:
     detail = _eventbridge_detail(data)
     if detail is not None:
-        return [{
-            "JobName": detail.get("jobName"),
-            "Id": detail.get("jobRunId"),
-            "JobRunState": detail.get("state"),
-            "ErrorMessage": detail.get("message"),
-        }]
+        return [
+            {
+                "JobName": detail.get("jobName"),
+                "Id": detail.get("jobRunId"),
+                "JobRunState": detail.get("state"),
+                "ErrorMessage": detail.get("message"),
+            }
+        ]
     if isinstance(data, dict):
         if isinstance(data.get("JobRuns"), list):
             return [r for r in data["JobRuns"] if isinstance(r, dict)]
