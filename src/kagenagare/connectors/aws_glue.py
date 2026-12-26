@@ -10,7 +10,26 @@ from ._util import text
 _FAILED = {"FAILED", "ERROR", "TIMEOUT", "STOPPED", "EXPIRED"}
 
 
+def _eventbridge_detail(data: object) -> dict | None:
+    if not isinstance(data, dict):
+        return None
+    if data.get("source") != "aws.glue":
+        return None
+    if data.get("detail-type") != "Glue Job State Change":
+        return None
+    detail = data.get("detail")
+    return detail if isinstance(detail, dict) else None
+
+
 def _runs(data: object) -> list[dict]:
+    detail = _eventbridge_detail(data)
+    if detail is not None:
+        return [{
+            "JobName": detail.get("jobName"),
+            "Id": detail.get("jobRunId"),
+            "JobRunState": detail.get("state"),
+            "ErrorMessage": detail.get("message"),
+        }]
     if isinstance(data, dict):
         if isinstance(data.get("JobRuns"), list):
             return [r for r in data["JobRuns"] if isinstance(r, dict)]
@@ -21,6 +40,8 @@ def _runs(data: object) -> list[dict]:
 
 def matches(data: object) -> bool:
     # an empty "JobRuns" list is still Glue output (a job with no runs)
+    if _eventbridge_detail(data) is not None:
+        return True
     return isinstance(data, dict) and (
         isinstance(data.get("JobRuns"), list) or isinstance(data.get("JobRun"), dict)
     )
